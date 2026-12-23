@@ -40,7 +40,7 @@ TEST_LOG = Path(
 W, H = 1920, 1080
 FPS = 30
 VOICE = "en-IN-PrabhatNeural"
-VOICE_RATE = "+12%"
+VOICE_RATE = "+8%"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 # Palette — clean dark startup product demo
@@ -110,19 +110,16 @@ SHOTS: list[dict[str, Any]] = [
         "scene": 2,
         "scene_title": "Introducing MunimAI",
         "tts": (
-            "Kipps chat handle karta hai, jabki prices, stock, quotes aur orders backend code decide karta hai. "
-            "LLM ko direct database access nahi milta."
+            "Kipps dashboard mein Munim agent ke saath yeh configured functions hain: "
+            "search_products, get_slots, create_quote, confirm_order, aur record_lost_demand — "
+            "plus assign_to_human_agent aur tag_contact_pending_complaint."
         ),
-        "sub": "Kipps handles chat; backend code decides prices, stock, quotes, and orders. Zero LLM DB access.",
+        "sub": "Munim's Kipps Functions: search_products, get_slots, create_quote, confirm_order, record_lost_demand & 2 built-ins.",
         "pause": 0.6,
         "visual": "kipps_placeholder",
         "kipps_slot": "scene2_kipps_agent_and_functions",
         "kipps_label": "Kipps Dashboard: Munim Agent & Functions Tab",
-        "kipps_needed": (
-            "Real screenshot or clip of the logged-in Kipps dashboard showing the Munim agent\n"
-            "and its Functions list with the exact configured function names visible.\n"
-            "Blur or crop any API keys, tokens, emails, or unrelated tabs."
-        ),
+        "kipps_needed": "",
     },
     {
         "id": "s03_product_discovery",
@@ -141,19 +138,15 @@ SHOTS: list[dict[str, Any]] = [
         "scene": 3,
         "scene_title": "Product Discovery",
         "tts": (
-            "23 December, 13:25 UTC par Amul butter messages ka status read tha, error none. "
-            "Detailed execution trace capture abhi pending hai."
+            "Real trace, 23 December 18:55 IST: Amul butter 500g ke liye search_products ne status not_found diya — "
+            "yaani catalogue mein nahi mila, zaroori nahi ki out of stock ho. Message read tha."
         ),
-        "sub": "Amul butter messages (23 Dec 2026, 13:25 UTC) show status='read'. Trace capture pending.",
-        "pause": 0.6,
+        "sub": "Real trace (23 Dec, 18:55 IST): Amul butter 500g -> not_found (not in catalogue; not necessarily out of stock).",
+        "pause": 0.5,
         "visual": "kipps_placeholder",
         "kipps_slot": "scene3_amul_butter_search_trace",
         "kipps_label": "Kipps Execution Trace: Amul Butter Product Search",
-        "kipps_needed": (
-            "Real screenshot or clip of the Amul butter product search execution trace in Kipps,\n"
-            "showing the real date, input arguments, and JSON output returned by MunimAI.\n"
-            "Hide any phone numbers, API keys, or headers."
-        ),
+        "kipps_needed": "",
     },
     {
         "id": "s04_order_record",
@@ -172,29 +165,25 @@ SHOTS: list[dict[str, Any]] = [
         "scene": 4,
         "scene_title": "Order Workflow",
         "tts": (
-            "2 bags Aashirvaad Atta 5 kg, 260 each, total 520 rupees, Today Evening slot. "
-            "Dhyan rahe: stored phone ek placeholder hai, sender identity unverified hai."
+            "23 December, 17:27 IST ke real get_slots, create_quote aur confirm_order traces yeh dikhate hain. "
+            "Dhyan rahe: dono traces mein agent ne placeholder phone bheja, real WhatsApp sender nahi — isliye sender identity unverified hai."
         ),
-        "sub": "2x Aashirvaad Atta 5 kg @ Rs 260 = Rs 520, Today Evening. Placeholder phone — sender unverified.",
+        "sub": "Real traces (23 Dec, 17:27 IST): both sent placeholder phone (end 3210), not sender (end 0239).",
         "pause": 0.6,
         "visual": "kipps_placeholder",
         "kipps_slot": "scene4_slots_quote_confirm_traces",
         "kipps_label": "Kipps Execution Traces: Slots, Quote & Confirmation",
-        "kipps_needed": (
-            "Real screenshots or clip showing Kipps execution traces for slots, quote creation,\n"
-            "and order confirmation (ORD-710AA4CEBB) with real date, inputs, and outputs.\n"
-            "Blur or crop any phone numbers, API keys, or headers."
-        ),
+        "kipps_needed": "",
     },
     {
         "id": "s05_lost_demand_intro",
         "scene": 5,
         "scene_title": "Lost Demand Ledger",
         "tts": (
-            "Core differentiator hai Lost Demand Ledger. "
-            "Backend implement aur test ho chuka hai, lekin Kipps function abhi publish nahi hua."
+            "Core differentiator hai Lost Demand Ledger. record_lost_demand Kipps mein active registered hai, "
+            "par Munim ki instructions ise call karne se rokti hain — zero traces, alerts disabled."
         ),
-        "sub": "Lost Demand Ledger: backend implemented and tested. Kipps function not yet published.",
+        "sub": "record_lost_demand is active in Kipps Functions, but Munim's prompt forbids calling it (0 traces; alerts disabled).",
         "pause": 0.4,
         "visual": "s05_ld_endpoints",
     },
@@ -251,19 +240,16 @@ SHOTS: list[dict[str, Any]] = [
         "scene": 6,
         "scene_title": "Technology & Reliability",
         "tts": (
-            "Honest status: earlier Amul messages read hue, par baad ke Atta replies par Meta error 131037 aaya — "
-            "display name approval pending. Owner API 503 par disabled hai."
+            "Honest delivery status: earlier Amul messages read hue, par 23 December 5:27 PM par "
+            "ORD-710AA4CEBB reply Meta error 131037 par fail hua — display name approval pending. "
+            "Owner API bhi 503 par disabled hai."
         ),
-        "sub": "Later Atta replies hit Meta error 131037 (display name approval). Owner API fails closed (503).",
+        "sub": "23 Dec 5:27 PM: ORD-710AA4CEBB failed with Meta error 131037 (display name approval). Owner API = 503.",
         "pause": 0.6,
         "visual": "kipps_placeholder",
         "kipps_slot": "scene6_error_131037_message",
         "kipps_label": "Kipps Failed Message Detail: Meta Error 131037",
-        "kipps_needed": (
-            "Real screenshot showing the failed outbound message detail with Meta error code 131037\n"
-            "('WhatsApp provided number needs display name approval before message can be sent.').\n"
-            "Blur or crop phone numbers and unrelated messages."
-        ),
+        "kipps_needed": "",
     },
     {
         "id": "s07_closing",
@@ -539,9 +525,9 @@ def render_s04_order_snapshot(path: Path) -> None:
 
 
 def render_s05_ld_endpoints(path: Path) -> None:
-    img, draw = base_canvas(5, "Lost Demand Ledger", "BACKEND ONLY · NOT PUBLISHED IN KIPPS", AMBER)
+    img, draw = base_canvas(5, "Lost Demand Ledger", "REGISTERED IN KIPPS · DISABLED IN PROMPT", AMBER)
     draw.text((70, 130), "Lost Demand Ledger — Implemented Backend APIs", font=font(FONT_BOLD, 46), fill=TEXT)
-    draw.text((70, 194), "Backend implemented and tested. Kipps function not yet published.", font=font(FONT_SEMI, 26), fill=AMBER)
+    draw.text((70, 194), "Registered active in Kipps (18:44 IST); Munim's prompt (18:54 IST) forbids calling it (0 traces).", font=font(FONT_SEMI, 24), fill=AMBER)
 
     cards = [
         ("POST /api/lost-demand", "Requires explicit consented=true.\nReads price only from MongoDB products.\nHTTP 409 on cross-customer key conflict.", GREEN),
@@ -560,9 +546,9 @@ def render_s05_ld_endpoints(path: Path) -> None:
 
 
 def render_s05_ld_code(path: Path) -> None:
-    img, draw = base_canvas(5, "Lost Demand Ledger", "BACKEND ONLY · NOT PUBLISHED IN KIPPS", AMBER)
+    img, draw = base_canvas(5, "Lost Demand Ledger", "REGISTERED IN KIPPS · DISABLED IN PROMPT", AMBER)
     draw.text((70, 130), "Explicit Consent & Idempotency Guard (app/api_routes.py)", font=font(FONT_BOLD, 44), fill=TEXT)
-    draw.text((70, 190), "Backend implemented and tested. Kipps function not yet published.", font=font(FONT_SEMI, 23), fill=AMBER)
+    draw.text((70, 190), "Backend implemented & tested. Not yet runtime-tested via Kipps; sender identity unverified.", font=font(FONT_SEMI, 22), fill=AMBER)
 
     ar_lines = (ROOT / "app" / "api_routes.py").read_text(encoding="utf-8").splitlines()
     # Read verbatim lines from CreateLostDemandRequest
@@ -605,7 +591,7 @@ def render_s05_ld_code(path: Path) -> None:
 
 
 def render_s05_ld_model(path: Path) -> None:
-    img, draw = base_canvas(5, "Lost Demand Ledger", "BACKEND ONLY · NOT PUBLISHED IN KIPPS", AMBER)
+    img, draw = base_canvas(5, "Lost Demand Ledger", "REGISTERED IN KIPPS · DISABLED IN PROMPT", AMBER)
     draw.text((70, 130), "Data Model, Atomic STOP & Service-Layer FIFO", font=font(FONT_BOLD, 44), fill=TEXT)
     draw.text((70, 190), "Backend implemented and tested. Outbound WhatsApp restock alerts are disabled.", font=font(FONT_SEMI, 23), fill=AMBER)
 
@@ -786,18 +772,19 @@ def render_subtitle_overlay(path: Path, text: str) -> None:
 async def generate_tts(text: str, out_mp3: Path) -> None:
     clean_text = text.replace("—", ",").replace("  ", " ").strip()
     last_exc: Exception | None = None
-    for attempt in range(1, 5):
+    for attempt in range(1, 7):
         try:
             comm = edge_tts.Communicate(text=clean_text, voice=VOICE, rate=VOICE_RATE)
             await comm.save(str(out_mp3))
             if out_mp3.exists() and out_mp3.stat().st_size > 1000:
+                await asyncio.sleep(1.0)
                 return
         except Exception as exc:
             last_exc = exc
             if out_mp3.exists():
                 out_mp3.unlink()
-            print(f"  TTS retry {attempt}/4 for {out_mp3.name}: {type(exc).__name__}")
-            await asyncio.sleep(2.0 * attempt)
+            print(f"  TTS retry {attempt}/6 for {out_mp3.name}: {type(exc).__name__}")
+            await asyncio.sleep(2.5 * attempt)
     if last_exc:
         raise last_exc
     raise RuntimeError(f"TTS failed to produce audio for {out_mp3.name}")

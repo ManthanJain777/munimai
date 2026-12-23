@@ -1,63 +1,63 @@
 # MunimAI — Kipps.AI Developer Hackathon Season 2 Narration Script
-# Voice: en-IN-PrabhatNeural (rate=-4%) | Music: None | Total duration: 4:24.99
+# Voice: en-IN-PrabhatNeural (rate=+8%) | Music: None | Total duration: 3:37.09
 # Narration generated with text-to-speech.
 
-[00:00:00 -> 00:00:13] Scene 1 (The Problem) — s01_intro_problem (image)
-  NARRATION (Hinglish): Har roz ek kirana store WhatsApp par darjanon enquiries handle karta hai. Kisi ko atta chahiye, kisi ko tel, aur kai baar item stock mein nahi hota.
-  SUBTITLE  (English):  Every day, a kirana store handles dozens of WhatsApp enquiries — and items are often out of stock.
+[00:00:00 -> 00:00:10] Scene 1 (The Problem) — s01_intro_problem (image)
+  NARRATION (Hinglish): Har roz kirana stores WhatsApp par kai enquiries handle karte hain. Kabhi atta, kabhi tel, aur aksar item stock mein nahi hota.
+  SUBTITLE  (English):  Every day, kirana stores handle many WhatsApp enquiries — and items are often out of stock.
 
-[00:00:13 -> 00:00:28] Scene 1 (The Problem) — s01_problem_lost (image)
-  NARRATION (Hinglish): Busy counter par yeh missed requests chat history mein kho jaate hain. Dukaandar ko yaad nahi rehta ki kis customer ne kya maanga tha, aur restock ke baad sale recover nahi hoti.
-  SUBTITLE  (English):  On a busy counter, missed requests get buried in chats — lost demand is never tracked or recovered.
+[00:00:10 -> 00:00:18] Scene 1 (The Problem) — s01_problem_lost (image)
+  NARRATION (Hinglish): Busy counter par yeh missed requests chat history mein kho jaate hain, aur restock ke baad sale recover nahi hoti.
+  SUBTITLE  (English):  Missed requests get buried in chat history — lost demand is rarely tracked or recovered.
 
-[00:00:28 -> 00:00:44] Scene 2 (Introducing MunimAI) — s02_intro_munimai (image)
-  NARRATION (Hinglish): Isi problem ke liye humne banaya hai MunimAI — ek FastAPI aur MongoDB Atlas backend, jo Kipps.AI WhatsApp agent ke peeche structured business logic aur data safety provide karta hai.
-  SUBTITLE  (English):  MunimAI is a FastAPI and MongoDB Atlas backend powering structured sales logic behind Kipps.AI.
+[00:00:18 -> 00:00:28] Scene 2 (Introducing MunimAI) — s02_intro_munimai (image)
+  NARRATION (Hinglish): Isi problem ke liye humne banaya hai MunimAI: ek FastAPI aur MongoDB Atlas backend, Kipps.AI WhatsApp agent ke peeche.
+  SUBTITLE  (English):  MunimAI is a FastAPI and MongoDB Atlas backend powering sales logic behind Kipps.AI.
 
-[00:00:44 -> 00:01:00] Scene 2 (Introducing MunimAI) — s02_kipps_dashboard (placeholder)
-  NARRATION (Hinglish): Kipps conversation handle karta hai, jabki prices, stock status, quotes, aur order rules strictly hamara backend code decide karta hai. LLM ko direct database access nahi milta.
-  SUBTITLE  (English):  Kipps handles chat; backend code decides prices, stock, quotes, and orders. No LLM DB access.
+[00:00:28 -> 00:00:49] Scene 2 (Introducing MunimAI) — s02_kipps_dashboard (image)
+  NARRATION (Hinglish): Kipps dashboard mein Munim agent ke saath yeh configured functions hain: search_products, get_slots, create_quote, confirm_order, aur record_lost_demand — plus assign_to_human_agent aur tag_contact_pending_complaint.
+  SUBTITLE  (English):  Munim's Kipps Functions: search_products, get_slots, create_quote, confirm_order, record_lost_demand & 2 built-ins.
 
-[00:01:00 -> 00:01:17] Scene 3 (Product Discovery) — s03_product_discovery (image)
-  NARRATION (Hinglish): Customer Hindi, Hinglish, ya English mein pooch sakta hai — jaise atta, aata, chawal, ya tel. Hamara search endpoint cheaper alternatives suggest karta hai, aur exact stock count leak nahi karta.
-  SUBTITLE  (English):  Search supports Hindi/Hinglish/English variants, suggests cheaper alternatives, and masks exact stock counts.
+[00:00:49 -> 00:01:02] Scene 3 (Product Discovery) — s03_product_discovery (image)
+  NARRATION (Hinglish): Customer Hindi, Hinglish, ya English mein pooch sakta hai — jaise atta, chawal, ya tel. Search cheaper alternatives deta hai aur exact stock count hide rakhta hai.
+  SUBTITLE  (English):  Search supports Hindi/Hinglish/English spellings, cheaper alternatives, and masked stock tiers.
 
-[00:01:17 -> 00:01:37] Scene 3 (Product Discovery) — s03_amul_trace (placeholder)
-  NARRATION (Hinglish): Kipps conversation metadata ke hisaab se, 23 December ko 13:25 UTC par Amul butter messages ka delivery status read tha, aur koi error nahi tha. Detailed execution trace screenshot abhi attach hona baaki hai.
-  SUBTITLE  (English):  Amul butter messages (23 Dec 2026, 13:25 UTC) show delivery_status='read'. Execution trace capture pending.
+[00:01:02 -> 00:01:20] Scene 3 (Product Discovery) — s03_amul_trace (image)
+  NARRATION (Hinglish): Real trace, 23 December 18:55 IST: Amul butter 500g ke liye search_products ne status not_found diya — yaani catalogue mein nahi mila, zaroori nahi ki out of stock ho. Message read tha.
+  SUBTITLE  (English):  Real trace (23 Dec, 18:55 IST): Amul butter 500g -> not_found (not in catalogue; not necessarily out of stock).
 
-[00:01:37 -> 00:01:59] Scene 4 (Order Workflow) — s04_order_record (image)
-  NARRATION (Hinglish): Order confirmation ek single MongoDB transaction mein price, stock, aur delivery slot recheck karta hai, idempotency key ke saath. Yahan ek historical backend record hai: order ORD-710AA4CEBB, 23 December 2026.
-  SUBTITLE  (English):  One MongoDB transaction rechecks price, stock, and slot. Shown: historical record ORD-710AA4CEBB (23 Dec 2026).
+[00:01:20 -> 00:01:35] Scene 4 (Order Workflow) — s04_order_record (image)
+  NARRATION (Hinglish): Confirmation ek MongoDB transaction mein price, stock aur slot recheck karta hai, idempotency ke saath. Historical record ORD-710AA4CEBB, 23 December 2026.
+  SUBTITLE  (English):  One MongoDB transaction rechecks price, stock, slot & idempotency. Record: ORD-710AA4CEBB (23 Dec 2026).
 
-[00:01:59 -> 00:02:19] Scene 4 (Order Workflow) — s04_order_honesty (placeholder)
-  NARRATION (Hinglish): Do bags Aashirvaad Atta 5 kg, 260 rupaye each, total 520 rupaye, Today Evening slot. Dhyan rahe — is record ka customer phone ek placeholder hai, isliye sender identity unverified hai.
-  SUBTITLE  (English):  2x Aashirvaad Atta 5 kg @ Rs 260 = Rs 520, Today Evening. Note: placeholder phone — sender identity unverified.
+[00:01:35 -> 00:01:57] Scene 4 (Order Workflow) — s04_order_honesty (image)
+  NARRATION (Hinglish): 23 December, 17:27 IST ke real get_slots, create_quote aur confirm_order traces yeh dikhate hain. Dhyan rahe: dono traces mein agent ne placeholder phone bheja, real WhatsApp sender nahi — isliye sender identity unverified hai.
+  SUBTITLE  (English):  Real traces (23 Dec, 17:27 IST): both sent placeholder phone (end 3210), not sender (end 0239).
 
-[00:02:19 -> 00:02:33] Scene 5 (Lost Demand Ledger) — s05_lost_demand_intro (image)
-  NARRATION (Hinglish): Ab aate hain MunimAI ke core differentiator par: Lost Demand Ledger. Iska backend implement aur test ho chuka hai, lekin Kipps function abhi publish nahi hua hai.
-  SUBTITLE  (English):  Lost Demand Ledger: backend implemented and tested. Kipps function is NOT yet published.
+[00:01:57 -> 00:02:11] Scene 5 (Lost Demand Ledger) — s05_lost_demand_intro (image)
+  NARRATION (Hinglish): Core differentiator hai Lost Demand Ledger. record_lost_demand Kipps mein active registered hai, par Munim ki instructions ise call karne se rokti hain — zero traces, alerts disabled.
+  SUBTITLE  (English):  record_lost_demand is active in Kipps Functions, but Munim's prompt forbids calling it (0 traces; alerts disabled).
 
-[00:02:33 -> 00:02:51] Scene 5 (Lost Demand Ledger) — s05_lost_demand_safety (image)
-  NARRATION (Hinglish): POST /api/lost-demand sirf explicit consent ke baad record save karta hai, aur marketing opt-in alag rakhta hai. Price sirf database se aata hai, aur duplicate key par cross-customer 409 conflict milta hai.
-  SUBTITLE  (English):  Requires consented=true; separate from marketing opt-in; DB-only price; HTTP 409 on cross-customer key reuse.
+[00:02:11 -> 00:02:25] Scene 5 (Lost Demand Ledger) — s05_lost_demand_safety (image)
+  NARRATION (Hinglish): POST /api/lost-demand explicit consent maangta hai, marketing opt-in alag rakhta hai, price DB se leta hai, aur cross-customer key reuse par 409 conflict deta hai.
+  SUBTITLE  (English):  Requires consented=true; separate marketing opt-in; DB-only price; HTTP 409 on cross-customer key reuse.
 
-[00:02:51 -> 00:03:12] Scene 5 (Lost Demand Ledger) — s05_stop_and_fifo (image)
-  NARRATION (Hinglish): STOP command ek transaction mein customer opt-out, follow-ups cancel, demand decline, aur holds release karta hai. FIFO allocation aur 2-hour reservation expiry service layer par tested hain; automatic outbound alerts abhi disabled hain.
-  SUBTITLE  (English):  Atomic STOP releases holds. FIFO & 2h expiry tested at service layer; outbound alerts remain disabled.
+[00:02:25 -> 00:02:37] Scene 5 (Lost Demand Ledger) — s05_stop_and_fifo (image)
+  NARRATION (Hinglish): Atomic STOP transaction holds release aur follow-ups cancel karta hai. FIFO aur 2-hour expiry service layer par tested hain; outbound alerts abhi disabled hain.
+  SUBTITLE  (English):  Atomic STOP releases holds. FIFO & 2h expiry tested at service layer; outbound alerts disabled.
 
-[00:03:12 -> 00:03:30] Scene 6 (Technology & Reliability) — s06_architecture (image)
-  NARRATION (Hinglish): Architecture simple aur clean hai: Customer WhatsApp se Kipps.AI tak, aur Kipps se Hamare FastAPI backend aur MongoDB Atlas tak. Gemini standalone NLU module sirf schema-validated JSON nikaalta hai.
-  SUBTITLE  (English):  Architecture: Customer -> WhatsApp -> Kipps.AI (& Gemini NLU module) -> FastAPI -> MongoDB Atlas.
+[00:02:37 -> 00:02:51] Scene 6 (Technology & Reliability) — s06_architecture (image)
+  NARRATION (Hinglish): Architecture clean hai: Customer, WhatsApp, Kipps.AI, FastAPI backend, aur MongoDB Atlas. Gemini NLU module alag se schema-validated JSON nikaalta hai.
+  SUBTITLE  (English):  Architecture: Customer -> WhatsApp -> Kipps.AI (& Gemini NLU) -> FastAPI -> MongoDB Atlas.
 
-[00:03:30 -> 00:03:51] Scene 6 (Technology & Reliability) — s06_tests (image)
-  NARRATION (Hinglish): 23 December 2026 ke saved pytest report mein 82 tests pass hue, zero failed, aur ek deprecation warning thi. Inmein 24 tests live underscore files mein hain, aur kul 28 tests MongoDB Atlas use karte hain.
-  SUBTITLE  (English):  Saved pytest report (23 Dec 2026): 82 passed, 0 failed, 1 warning (24 in *_live.py; 28 Atlas-backed total).
+[00:02:51 -> 00:03:06] Scene 6 (Technology & Reliability) — s06_tests (image)
+  NARRATION (Hinglish): Saved pytest report, 23 December 2026: 82 passed, 0 failed, 1 warning. 24 tests live underscore files mein, kul 28 MongoDB Atlas-backed.
+  SUBTITLE  (English):  Saved pytest report (23 Dec 2026): 82 passed, 0 failed, 1 warning (24 in *_live.py; 28 Atlas-backed).
 
-[00:03:51 -> 00:04:13] Scene 6 (Technology & Reliability) — s06_delivery_status (placeholder)
-  NARRATION (Hinglish): Imandari se status: earlier Amul messages read hue the, lekin baad ke Aashirvaad Atta WhatsApp replies par Meta error 131037 aaya — display name approval pending. Owner command endpoint bhi abhi 503 par disabled hai.
-  SUBTITLE  (English):  Honest status: later Atta replies hit Meta error 131037 (display name approval). Owner API fails closed (503).
+[00:03:06 -> 00:03:27] Scene 6 (Technology & Reliability) — s06_delivery_status (image)
+  NARRATION (Hinglish): Honest delivery status: earlier Amul messages read hue, par 23 December 5:27 PM par ORD-710AA4CEBB reply Meta error 131037 par fail hua — display name approval pending. Owner API bhi 503 par disabled hai.
+  SUBTITLE  (English):  23 Dec 5:27 PM: ORD-710AA4CEBB failed with Meta error 131037 (display name approval). Owner API = 503.
 
-[00:04:13 -> 00:04:24] Scene 7 (MunimAI) — s07_closing (image)
-  NARRATION (Hinglish): Yeh tha MunimAI — har kirana store ke liye reliable WhatsApp order backend aur Lost Demand Ledger. Dekhne ke liye dhanyavaad.
-  SUBTITLE  (English):  MunimAI — reliable WhatsApp order backend and Lost Demand Ledger for kirana stores. Thank you for watching.
+[00:03:27 -> 00:03:37] Scene 7 (MunimAI) — s07_closing (image)
+  NARRATION (Hinglish): Yeh tha MunimAI: kirana stores ke liye reliable WhatsApp order backend aur Lost Demand Ledger. Dhanyavaad.
+  SUBTITLE  (English):  MunimAI — reliable WhatsApp order backend & Lost Demand Ledger for kirana stores. Thank you.

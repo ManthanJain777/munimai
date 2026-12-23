@@ -1,59 +1,59 @@
 1
-00:00:00,000 --> 00:00:13,060
-Every day, a kirana store handles dozens of WhatsApp enquiries — and items are often out of stock.
+00:00:00,000 --> 00:00:10,220
+Every day, kirana stores handle many WhatsApp enquiries — and items are often out of stock.
 
 2
-00:00:13,660 --> 00:00:27,410
-On a busy counter, missed requests get buried in chats — lost demand is never tracked or recovered.
+00:00:10,620 --> 00:00:18,250
+Missed requests get buried in chat history — lost demand is rarely tracked or recovered.
 
 3
-00:00:28,410 --> 00:00:43,550
-MunimAI is a FastAPI and MongoDB Atlas backend powering structured sales logic behind Kipps.AI.
+00:00:18,850 --> 00:00:28,450
+MunimAI is a FastAPI and MongoDB Atlas backend powering sales logic behind Kipps.AI.
 
 4
-00:00:44,150 --> 00:00:59,630
-Kipps handles chat; backend code decides prices, stock, quotes, and orders. No LLM DB access.
+00:00:28,850 --> 00:00:48,870
+Munim's Kipps Functions: search_products, get_slots, create_quote, confirm_order, record_lost_demand & 2 built-ins.
 
 5
-00:01:00,630 --> 00:01:16,880
-Search supports Hindi/Hinglish/English variants, suggests cheaper alternatives, and masks exact stock counts.
+00:00:49,470 --> 00:01:01,810
+Search supports Hindi/Hinglish/English spellings, cheaper alternatives, and masked stock tiers.
 
 6
-00:01:17,480 --> 00:01:36,370
-Amul butter messages (23 Dec 2026, 13:25 UTC) show delivery_status='read'. Execution trace capture pending.
+00:01:02,210 --> 00:01:19,540
+Real trace (23 Dec, 18:55 IST): Amul butter 500g -> not_found (not in catalogue; not necessarily out of stock).
 
 7
-00:01:37,370 --> 00:01:58,780
-One MongoDB transaction rechecks price, stock, and slot. Shown: historical record ORD-710AA4CEBB (23 Dec 2026).
+00:01:20,040 --> 00:01:35,590
+One MongoDB transaction rechecks price, stock, slot & idempotency. Record: ORD-710AA4CEBB (23 Dec 2026).
 
 8
-00:01:59,380 --> 00:02:18,170
-2x Aashirvaad Atta 5 kg @ Rs 260 = Rs 520, Today Evening. Note: placeholder phone — sender identity unverified.
+00:01:35,990 --> 00:01:56,440
+Real traces (23 Dec, 17:27 IST): both sent placeholder phone (end 3210), not sender (end 0239).
 
 9
-00:02:19,170 --> 00:02:32,590
-Lost Demand Ledger: backend implemented and tested. Kipps function is NOT yet published.
+00:01:57,040 --> 00:02:11,370
+record_lost_demand is active in Kipps Functions, but Munim's prompt forbids calling it (0 traces; alerts disabled).
 
 10
-00:02:33,190 --> 00:02:51,240
-Requires consented=true; separate from marketing opt-in; DB-only price; HTTP 409 on cross-customer key reuse.
+00:02:11,770 --> 00:02:24,850
+Requires consented=true; separate marketing opt-in; DB-only price; HTTP 409 on cross-customer key reuse.
 
 11
-00:02:51,840 --> 00:03:11,300
-Atomic STOP releases holds. FIFO & 2h expiry tested at service layer; outbound alerts remain disabled.
+00:02:25,250 --> 00:02:37,320
+Atomic STOP releases holds. FIFO & 2h expiry tested at service layer; outbound alerts disabled.
 
 12
-00:03:12,300 --> 00:03:29,920
-Architecture: Customer -> WhatsApp -> Kipps.AI (& Gemini NLU module) -> FastAPI -> MongoDB Atlas.
+00:02:37,920 --> 00:02:50,780
+Architecture: Customer -> WhatsApp -> Kipps.AI (& Gemini NLU) -> FastAPI -> MongoDB Atlas.
 
 13
-00:03:30,520 --> 00:03:51,110
-Saved pytest report (23 Dec 2026): 82 passed, 0 failed, 1 warning (24 in *_live.py; 28 Atlas-backed total).
+00:02:51,180 --> 00:03:05,890
+Saved pytest report (23 Dec 2026): 82 passed, 0 failed, 1 warning (24 in *_live.py; 28 Atlas-backed).
 
 14
-00:03:51,710 --> 00:04:12,160
-Honest status: later Atta replies hit Meta error 131037 (display name approval). Owner API fails closed (503).
+00:03:06,290 --> 00:03:27,360
+23 Dec 5:27 PM: ORD-710AA4CEBB failed with Meta error 131037 (display name approval). Owner API = 503.
 
 15
-00:04:13,160 --> 00:04:23,790
-MunimAI — reliable WhatsApp order backend and Lost Demand Ledger for kirana stores. Thank you for watching.
+00:03:27,960 --> 00:03:36,290
+MunimAI — reliable WhatsApp order backend & Lost Demand Ledger for kirana stores. Thank you.
