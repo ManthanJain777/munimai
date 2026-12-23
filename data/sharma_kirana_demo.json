@@ -1,0 +1,122 @@
+{
+  "store_id": "sharma-kirana-demo-001",
+  "store_name": "Sharma Kirana Store (DEMO DATA)",
+  "is_demo": true,
+  "demo_label": "DEMO_DATA",
+  "products": [
+    {
+      "sku": "ATTA-AASHIRVAAD-5KG",
+      "name": "Aashirvaad Atta 5 kg",
+      "brand": "Aashirvaad",
+      "category": "atta",
+      "unit": "kg",
+      "pack_size": "5 kg",
+      "aliases": ["aata", "atta", "ata", "aashirvaad aata", "wheat flour", "gehu aata"],
+      "price_paise": 26000,
+      "stock_qty": 8,
+      "reserved_qty": 0,
+      "is_active": true
+    },
+    {
+      "sku": "OIL-FORTUNE-1L",
+      "name": "Fortune Oil 1 L",
+      "brand": "Fortune",
+      "category": "oil",
+      "unit": "l",
+      "pack_size": "1 L",
+      "aliases": ["tel", "tail", "fortune oil", "fortun oil", "cooking oil", "refined oil"],
+      "price_paise": 15000,
+      "stock_qty": 12,
+      "reserved_qty": 0,
+      "is_active": true
+    },
+    {
+      "sku": "OIL-CHEAPER-1L",
+      "name": "Cheaper Oil 1 L",
+      "brand": "Value Choice (Demo)",
+      "category": "oil",
+      "unit": "l",
+      "pack_size": "1 L",
+      "aliases": ["sasta tel", "cheaper oil", "cooking oil", "tel", "budget oil"],
+      "price_paise": 13000,
+      "stock_qty": 10,
+      "reserved_qty": 0,
+      "is_active": true
+    },
+    {
+      "sku": "SALT-TATA-1KG",
+      "name": "Tata Salt 1 kg",
+      "brand": "Tata",
+      "category": "salt",
+      "unit": "kg",
+      "pack_size": "1 kg",
+      "aliases": ["namak", "tata namak", "salt", "iodized salt"],
+      "price_paise": 2800,
+      "stock_qty": 20,
+      "reserved_qty": 0,
+      "is_active": true
+    },
+    {
+      "sku": "RICE-BASMATI-5KG",
+      "name": "Basmati Rice 5 kg",
+      "brand": "Standard (Demo)",
+      "category": "rice",
+      "unit": "kg",
+      "pack_size": "5 kg",
+      "aliases": ["chawal", "chaval", "basmati", "basmati chawal", "rice 5kg"],
+      "price_paise": 48000,
+      "stock_qty": 0,
+      "reserved_qty": 0,
+      "is_active": true
+    },
+    {
+      "sku": "RICE-INDIAGATE-5KG",
+      "name": "India Gate Basmati 5 kg",
+      "brand": "India Gate",
+      "category": "rice",
+      "unit": "kg",
+      "pack_size": "5 kg",
+      "aliases": ["india gate", "indya gate", "basmati chawal", "india gate rice", "basmati rice"],
+      "price_paise": 52000,
+      "stock_qty": 6,
+      "reserved_qty": 0,
+      "is_active": true
+    }
+  ],
+  "customers": [
+    {
+      "phone_number": "+919999900010",
+      "name": "Demo Customer (Opted In)",
+      "opt_in_status": "opted_in"
+    }
+  ],
+  "slots": [
+    {
+      "slot_id": "2026-12-23_EVENING",
+      "label": "Today Evening",
+      "slot_date": "2026-12-23",
+      "window": "17:00-20:00",
+      "capacity": 3,
+      "booked_count": 0,
+      "status": "open"
+    },
+    {
+      "slot_id": "2026-12-24_MORNING",
+      "label": "Tomorrow Morning",
+      "slot_date": "2026-12-24",
+      "window": "09:00-12:00",
+      "capacity": 3,
+      "booked_count": 0,
+      "status": "open"
+    },
+    {
+      "slot_id": "2026-12-24_EVENING",
+      "label": "Tomorrow Evening",
+      "slot_date": "2026-12-24",
+      "window": "17:00-20:00",
+      "capacity": 3,
+      "booked_count": 0,
+      "status": "open"
+    }
+  ]
+}
