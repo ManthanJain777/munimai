@@ -11,12 +11,15 @@ Hard Rules enforced:
 """
 
 from datetime import datetime, timedelta, timezone
+import logging
 from typing import Any, Callable
 import uuid
 
 from pymongo import ASCENDING
 from pymongo.client_session import ClientSession
 from pymongo.errors import DuplicateKeyError
+
+logger = logging.getLogger("munimai.lost_demand")
 
 DEFAULT_RESERVATION_TTL_MINUTES = 120  # 2 hours
 
@@ -63,16 +66,78 @@ class LostDemandService:
         reason: str,
         recovery_trigger: str,
         notify_consent: str = "pending",
+        idempotency_key: str | None = None,
+        require_consent: bool = False,
         is_demo: bool = False,
         demo_label: str | None = None,
     ) -> dict[str, Any]:
-        """Record a failed sale in `lost_demand` and return the consent prompt."""
+        """Record a failed sale in `lost_demand` and return the consent prompt.
+
+        Does NOT modify `customers.opt_in_status` (product-specific consent stays
+        scoped to the `lost_demand` record).
+        """
         if qty <= 0:
             raise ValueError("qty must be positive")
         if unit_price_paise < 0:
             raise ValueError("unit_price_paise cannot be negative")
         if notify_consent not in {"pending", "consented", "declined"}:
             raise ValueError("invalid notify_consent")
+        if require_consent and notify_consent != "consented":
+            raise ValueError("Explicit customer consent is required before recording lost demand.")
+
+        # Hard Rule 9: reject new consented demand when customer globally opted out via STOP.
+        if notify_consent == "consented" and customer_phone:
+            cust = self._db["customers"].find_one(
+                {"store_id": self.store_id, "phone_number": customer_phone},
+                {"_id": 0, "opt_in_status": 1},
+            )
+            if cust and cust.get("opt_in_status") == "opted_out":
+                return {
+                    "status": "customer_opted_out",
+                    "created": False,
+                    "entry": None,
+                    "consent_prompt": "",
+                }
+
+        clean_idem = (
+            idempotency_key.strip()
+            if isinstance(idempotency_key, str) and idempotency_key.strip()
+            else None
+        )
+        if clean_idem:
+            existing = self._db["lost_demand"].find_one(
+                {"store_id": self.store_id, "idempotency_key": clean_idem},
+                {"_id": 0},
+            )
+            if existing:
+                if existing.get("customer_id") != customer_id:
+                    return {
+                        "status": "idempotency_conflict",
+                        "created": False,
+                        "entry": None,
+                        "consent_prompt": "",
+                    }
+                return {
+                    "status": "duplicate_ignored",
+                    "created": False,
+                    "entry": existing,
+                    "consent_prompt": (
+                        f"Aapki {existing.get('product_name', product_name)} notification request "
+                        "pehle hi record ho chuki hai."
+                    ),
+                }
+
+        effective_is_demo = bool(is_demo)
+        effective_demo_label = demo_label
+        if sku:
+            product_meta = self._db["products"].find_one(
+                {"store_id": self.store_id, "sku": sku},
+                {"_id": 0, "is_demo": 1, "demo_label": 1},
+            )
+            if product_meta and product_meta.get("is_demo"):
+                effective_is_demo = True
+                if effective_demo_label is None:
+                    effective_demo_label = product_meta.get("demo_label") or "DEMO_DATA"
 
         now = self._clock()
         entry_id = f"LD-{uuid.uuid4().hex[:10].upper()}"
@@ -97,17 +162,43 @@ class LostDemandService:
             "recovered_value_paise": 0,
             "created_at": now,
             "updated_at": now,
-            "is_demo": is_demo,
-            "demo_label": demo_label,
+            "is_demo": effective_is_demo,
+            "demo_label": effective_demo_label,
         }
-        self._db["lost_demand"].insert_one(doc)
-        doc.pop("_id", None)
+        if clean_idem:
+            doc["idempotency_key"] = clean_idem
 
+        try:
+            self._db["lost_demand"].insert_one(doc)
+        except DuplicateKeyError:
+            if clean_idem:
+                existing = self._db["lost_demand"].find_one(
+                    {"store_id": self.store_id, "idempotency_key": clean_idem},
+                    {"_id": 0},
+                )
+                if existing and existing.get("customer_id") != customer_id:
+                    return {
+                        "status": "idempotency_conflict",
+                        "created": False,
+                        "entry": None,
+                        "consent_prompt": "",
+                    }
+                return {
+                    "status": "duplicate_ignored",
+                    "created": False,
+                    "entry": existing,
+                    "consent_prompt": (
+                        f"Aapki {product_name} notification request pehle hi record ho chuki hai."
+                    ),
+                }
+            raise
+
+        doc.pop("_id", None)
         consent_prompt = (
             f"Abhi {product_name} ({qty}) available nahi hai. "
             "Kya hum aapko stock aane par WhatsApp par notify karein? (Haan / Nahi)"
         )
-        return {"entry": doc, "consent_prompt": consent_prompt}
+        return {"status": "recorded", "created": True, "entry": doc, "consent_prompt": consent_prompt}
 
     def set_notify_consent(
         self,
@@ -115,20 +206,88 @@ class LostDemandService:
         lost_demand_id: str,
         customer_id: str,
         consented: bool,
+        fresh_explicit_consent: bool = False,
     ) -> dict[str, Any]:
-        """Store customer's explicit opt-in/decline for restock notifications."""
+        """Store customer's explicit opt-in/decline for restock notifications.
+
+        Rules:
+          - Verifies store_id, lost_demand_id, and customer_id together.
+          - Rejects changes on non-open (e.g. won_back, dismissed, reserved) records.
+          - Rejects consent when customer is globally opted_out via STOP.
+          - Does not allow declined records to silently become consented without
+            `fresh_explicit_consent=True`.
+          - Never modifies general marketing opt-in in `customers`.
+        """
         now = self._clock()
-        new_consent = "consented" if consented else "declined"
-        res = self._db["lost_demand"].update_one(
+        entry = self._db["lost_demand"].find_one(
             {
                 "store_id": self.store_id,
                 "lost_demand_id": lost_demand_id,
                 "customer_id": customer_id,
             },
+            {"_id": 0, "status": 1, "notify_consent": 1, "customer_phone": 1},
+        )
+        if not entry:
+            return {"status": "not_found", "notify_consent": None}
+
+        if entry.get("status") != "open":
+            return {
+                "status": "consent_not_modifiable",
+                "notify_consent": entry.get("notify_consent"),
+            }
+
+        if consented:
+            cust_phone = entry.get("customer_phone")
+            if cust_phone:
+                cust = self._db["customers"].find_one(
+                    {"store_id": self.store_id, "phone_number": cust_phone},
+                    {"_id": 0, "opt_in_status": 1},
+                )
+                if cust and cust.get("opt_in_status") == "opted_out":
+                    return {
+                        "status": "customer_opted_out",
+                        "notify_consent": entry.get("notify_consent"),
+                    }
+            if entry.get("notify_consent") == "declined" and not fresh_explicit_consent:
+                return {
+                    "status": "consent_previously_declined",
+                    "notify_consent": "declined",
+                }
+
+        new_consent = "consented" if consented else "declined"
+        flt: dict[str, Any] = {
+            "store_id": self.store_id,
+            "lost_demand_id": lost_demand_id,
+            "customer_id": customer_id,
+            "status": "open",
+        }
+        if consented and not fresh_explicit_consent:
+            flt["notify_consent"] = {"$ne": "declined"}
+
+        res = self._db["lost_demand"].update_one(
+            flt,
             {"$set": {"notify_consent": new_consent, "updated_at": now}},
         )
         if res.matched_count == 0:
-            return {"status": "not_found", "notify_consent": None}
+            latest = self._db["lost_demand"].find_one(
+                {
+                    "store_id": self.store_id,
+                    "lost_demand_id": lost_demand_id,
+                    "customer_id": customer_id,
+                },
+                {"_id": 0, "status": 1, "notify_consent": 1},
+            )
+            if not latest:
+                return {"status": "not_found", "notify_consent": None}
+            if latest.get("status") != "open":
+                return {
+                    "status": "consent_not_modifiable",
+                    "notify_consent": latest.get("notify_consent"),
+                }
+            return {
+                "status": "consent_previously_declined",
+                "notify_consent": latest.get("notify_consent"),
+            }
         return {"status": "updated", "notify_consent": new_consent}
 
     def _allocate_fifo_in_tx(
@@ -159,6 +318,31 @@ class LostDemandService:
         )
 
         for entry in waiting:
+            # Hard Rule 9: never allocate to a globally opted-out customer.
+            cust_phone = entry.get("customer_phone")
+            if cust_phone:
+                cust = self._db["customers"].find_one(
+                    {"store_id": self.store_id, "phone_number": cust_phone},
+                    {"_id": 0, "opt_in_status": 1},
+                    session=session,
+                )
+                if cust and cust.get("opt_in_status") == "opted_out":
+                    self._db["lost_demand"].update_one(
+                        {
+                            "store_id": self.store_id,
+                            "lost_demand_id": entry["lost_demand_id"],
+                            "status": "open",
+                        },
+                        {
+                            "$set": {
+                                "notify_consent": "declined",
+                                "updated_at": now,
+                            }
+                        },
+                        session=session,
+                    )
+                    continue
+
             qty = int(entry["qty"])
             # Atomically reserve ONLY if free stock >= qty.
             upd = self._db["products"].update_one(
@@ -413,6 +597,31 @@ class LostDemandService:
             if r["status"] != "held" or _ensure_aware(r["expires_at"]) <= now:
                 raise _TxAbort({"status": "reservation_expired", "created": False, "order": None})
 
+            # Hard Rule 9: reject confirmation atomically if customer opted out via STOP.
+            # Performing a conditional write guard when the customer document exists ensures
+            # MongoDB serializes concurrent STOP and confirm_reservation() transactions.
+            cust_phone = r.get("customer_phone")
+            if cust_phone:
+                cust = self._db["customers"].find_one(
+                    {"store_id": self.store_id, "phone_number": cust_phone},
+                    {"_id": 0, "opt_in_status": 1},
+                    session=session,
+                )
+                if cust:
+                    if cust.get("opt_in_status") == "opted_out":
+                        raise _TxAbort({"status": "customer_opted_out", "created": False, "order": None})
+                    guard = self._db["customers"].update_one(
+                        {
+                            "store_id": self.store_id,
+                            "phone_number": cust_phone,
+                            "opt_in_status": {"$ne": "opted_out"},
+                        },
+                        {"$set": {"last_order_check_at": now}},
+                        session=session,
+                    )
+                    if guard.matched_count == 0:
+                        raise _TxAbort({"status": "customer_opted_out", "created": False, "order": None})
+
             sku = r["resource_id"]
             qty = int(r["qty"])
             # Atomically consume BOTH stock_qty and reserved_qty (never negative).
@@ -518,4 +727,203 @@ class LostDemandService:
         ]
         rows = list(self._db["lost_demand"].aggregate(pipeline))
         return int(rows[0]["total"]) if rows else 0
+
+
+def release_held_reservations_for_customer(
+    *,
+    client: Any,
+    db_name: str,
+    store_id: str,
+    customer_phone: str,
+    now: datetime,
+    reason: str = "customer_stop",
+    session: ClientSession | None = None,
+) -> int:
+    """Atomically release active product holds for an opted-out customer.
+
+    When `session` is provided, executes inside the caller's transaction so STOP
+    can atomically opt out the customer, cancel follow-ups, decline open demand,
+    and release all held reservations together.
+    """
+    db = client[db_name]
+
+    def _release_in_session(active_session: ClientSession) -> int:
+        held = list(
+            db["reservations"].find(
+                {
+                    "store_id": store_id,
+                    "customer_phone": customer_phone,
+                    "resource_type": "product",
+                    "status": "held",
+                },
+                {"_id": 0},
+                session=active_session,
+            )
+        )
+        count = 0
+        for r in held:
+            res_id = r["reservation_id"]
+            r_sku = r["resource_id"]
+            r_qty = int(r["qty"])
+            ld_id = r.get("lost_demand_id")
+
+            # Verify sufficient reserved_qty BEFORE flipping status so an invariant
+            # anomaly logs safely without rolling back the caller's STOP opt-out.
+            rel = db["products"].update_one(
+                {
+                    "store_id": store_id,
+                    "sku": r_sku,
+                    "reserved_qty": {"$gte": r_qty},
+                },
+                {"$inc": {"reserved_qty": -r_qty}, "$set": {"updated_at": now}},
+                session=active_session,
+            )
+            if rel.matched_count == 0:
+                logger.warning(
+                    "reservation_release_invariant_error store_id=%s reservation_id=%s sku=%s",
+                    store_id,
+                    res_id,
+                    r_sku,
+                )
+                continue
+
+            flip = db["reservations"].update_one(
+                {
+                    "store_id": store_id,
+                    "reservation_id": res_id,
+                    "customer_phone": customer_phone,
+                    "status": "held",
+                },
+                {
+                    "$set": {
+                        "status": "released",
+                        "release_reason": reason,
+                        "released_at": now,
+                        "updated_at": now,
+                    }
+                },
+                session=active_session,
+            )
+            if flip.matched_count == 0:
+                # Race lost: another tx committed/expired/released this hold first.
+                # Restore reserved_qty inside this same transaction if standalone, or abort.
+                if session is None:
+                    raise _TxAbort({"status": "race_lost", "reservation_id": res_id})
+                db["products"].update_one(
+                    {"store_id": store_id, "sku": r_sku},
+                    {"$inc": {"reserved_qty": r_qty}, "$set": {"updated_at": now}},
+                    session=active_session,
+                )
+                continue
+
+            if ld_id:
+                db["lost_demand"].update_one(
+                    {
+                        "store_id": store_id,
+                        "lost_demand_id": ld_id,
+                        "status": "reserved",
+                    },
+                    {
+                        "$set": {
+                            "status": "dismissed",
+                            "notify_consent": "declined",
+                            "dismiss_reason": reason,
+                            "active_reservation_id": None,
+                            "updated_at": now,
+                        }
+                    },
+                    session=active_session,
+                )
+            count += 1
+        return count
+
+    if session is not None:
+        return _release_in_session(session)
+
+    # Standalone invocation: keep one transaction per hold for clean isolation.
+    held_standalone = list(
+        db["reservations"].find(
+            {
+                "store_id": store_id,
+                "customer_phone": customer_phone,
+                "resource_type": "product",
+                "status": "held",
+            },
+            {"_id": 0},
+        )
+    )
+    released_count = 0
+    for r in held_standalone:
+        res_id = r["reservation_id"]
+        r_sku = r["resource_id"]
+        r_qty = int(r["qty"])
+        ld_id = r.get("lost_demand_id")
+
+        def _txn(active_session: ClientSession) -> bool:
+            flip = db["reservations"].update_one(
+                {
+                    "store_id": store_id,
+                    "reservation_id": res_id,
+                    "customer_phone": customer_phone,
+                    "status": "held",
+                },
+                {
+                    "$set": {
+                        "status": "released",
+                        "release_reason": reason,
+                        "released_at": now,
+                        "updated_at": now,
+                    }
+                },
+                session=active_session,
+            )
+            if flip.matched_count == 0:
+                return False
+
+            rel = db["products"].update_one(
+                {
+                    "store_id": store_id,
+                    "sku": r_sku,
+                    "reserved_qty": {"$gte": r_qty},
+                },
+                {"$inc": {"reserved_qty": -r_qty}, "$set": {"updated_at": now}},
+                session=active_session,
+            )
+            if rel.matched_count == 0:
+                raise _TxAbort({"status": "invariant_error", "reservation_id": res_id})
+
+            if ld_id:
+                db["lost_demand"].update_one(
+                    {
+                        "store_id": store_id,
+                        "lost_demand_id": ld_id,
+                        "status": "reserved",
+                    },
+                    {
+                        "$set": {
+                            "status": "dismissed",
+                            "notify_consent": "declined",
+                            "dismiss_reason": reason,
+                            "active_reservation_id": None,
+                            "updated_at": now,
+                        }
+                    },
+                    session=active_session,
+                )
+            return True
+
+        try:
+            with client.start_session() as active_session:
+                if active_session.with_transaction(_txn):
+                    released_count += 1
+        except _TxAbort:
+            logger.warning(
+                "reservation_release_invariant_error store_id=%s reservation_id=%s sku=%s",
+                store_id,
+                res_id,
+                r_sku,
+            )
+            continue
+
+    return released_count
 

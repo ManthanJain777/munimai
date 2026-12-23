@@ -302,6 +302,13 @@ COLLECTION_SPECS: list[CollectionSpec] = [
                 reason="Unique ledger entry per failed sale; prevents duplicate recording on retries.",
             ),
             IndexSpec(
+                name="uq_lost_demand_store_idempotency_key",
+                keys=[("store_id", ASCENDING), ("idempotency_key", ASCENDING)],
+                unique=True,
+                partial_filter_expression={"idempotency_key": {"$type": "string"}},
+                reason="Prevents duplicate active demand entries from retried API requests.",
+            ),
+            IndexSpec(
                 name="idx_lost_demand_store_sku_status",
                 keys=[
                     ("store_id", ASCENDING),

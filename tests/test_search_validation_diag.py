@@ -79,7 +79,7 @@ def test_reproduce_possible_kipps_max_results_inputs_and_privacy_safe_diag(caplo
 
             joined = "\n".join(rec.getMessage() for rec in caplog.records)
             assert expected_err_type in joined
-            assert f"TEMP_DIAG products/search max_results type={expected_type} repr={repr(raw_val)}" in joined
+            assert "TEMP_DIAG" not in joined
             # Privacy guarantees: NEVER log query, API key, Authorization header, or raw body.
             assert secret_query not in joined
             assert API_KEY not in joined

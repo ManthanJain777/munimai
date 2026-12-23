@@ -1,0 +1,1001 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MunimAI API",
+    "description": "FastAPI integration layer exposing MunimAI business truth as JSON API Functions for Kipps.AI WhatsApp Agent. Free-form outbound WhatsApp replies and webhook signature verification remain UNRESOLVED.",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/api/slots": {
+      "get": {
+        "summary": "Api List Slots",
+        "description": "List only open delivery slots that still have remaining capacity.",
+        "operationId": "api_list_slots_api_slots_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api List Slots Api Slots Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/search": {
+      "post": {
+        "summary": "Api Search Products",
+        "description": "Search store catalogue with Hinglish variants and cheaper alternatives.",
+        "operationId": "api_search_products_api_products_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Search Products Api Products Search Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes": {
+      "post": {
+        "summary": "Api Create Quote",
+        "description": "Create a code-priced, expiring quote bound to the customer.",
+        "operationId": "api_create_quote_api_quotes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Create Quote Api Quotes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/create-single": {
+      "post": {
+        "summary": "Api Create Single Quote",
+        "description": "Flat-payload wrapper around POST /api/quotes for Kipps API Functions.",
+        "operationId": "api_create_single_quote_api_quotes_create_single_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSingleQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Create Single Quote Api Quotes Create Single Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/confirm": {
+      "post": {
+        "summary": "Api Confirm Quote",
+        "description": "Confirm a quote atomically inside one MongoDB transaction.",
+        "operationId": "api_confirm_quote_api_quotes_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Confirm Quote Api Quotes Confirm Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lost-demand": {
+      "post": {
+        "summary": "Api Record Lost Demand",
+        "description": "Record a Lost Demand entry ONLY after explicit customer consent.\n\nNever accepts client-supplied prices; always reads `products.price_paise`\nscoped to STORE_ID. Product-specific consent does NOT grant general\nmarketing opt-in in `customers`.",
+        "operationId": "api_record_lost_demand_api_lost_demand_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLostDemandRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Record Lost Demand Api Lost Demand Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lost-demand/consent": {
+      "post": {
+        "summary": "Api Lost Demand Consent",
+        "description": "Update product-specific notification consent on an existing lost_demand record.",
+        "operationId": "api_lost_demand_consent_api_lost_demand_consent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LostDemandConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Lost Demand Consent Api Lost Demand Consent Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reservations/confirm": {
+      "post": {
+        "summary": "Api Confirm Reservation",
+        "description": "Convert a customer's held restock reservation into an order atomically.",
+        "operationId": "api_confirm_reservation_api_reservations_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmReservationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Confirm Reservation Api Reservations Confirm Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/command": {
+      "post": {
+        "summary": "Api Owner Command",
+        "description": "Fail-closed owner endpoint until Kipps provides trusted sender identity.\n\nNever accepts `sender_phone` from the request body as proof of identity and\nnever introduces a substitute OWNER_API_KEY.",
+        "operationId": "api_owner_command_api_owner_command_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerCommandRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/customers/stop": {
+      "post": {
+        "summary": "Api Customer Stop",
+        "description": "Opt out customer, cancel pending follow-ups, decline open demand & release holds.",
+        "operationId": "api_customer_stop_api_customers_stop_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerStopRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Customer Stop Api Customers Stop Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/sniffer": {
+      "post": {
+        "summary": "Webhook Sniffer",
+        "description": "TEMPORARY DISCOVERY ENDPOINT — disabled unless SNIFFER_ENABLED=true.\n\nWhen enabled, requires `X-MunimAI-Api-Key`. Stores headers and raw body\nin MongoDB with unique deduplication on (store_id, event_id).",
+        "operationId": "webhook_sniffer_webhooks_sniffer_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Webhook Sniffer Webhooks Sniffer Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/clock": {
+      "get": {
+        "summary": "Get Demo Clock",
+        "description": "DEMO ONLY — returns the current test clock time.",
+        "operationId": "get_demo_clock_demo_clock_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Demo Clock Demo Clock Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/clock/advance": {
+      "post": {
+        "summary": "Advance Demo Clock",
+        "description": "DEMO ONLY — advance the in-process test clock (never modifies OS time).",
+        "operationId": "advance_demo_clock_demo_clock_advance_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoClockAdvanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Advance Demo Clock Demo Clock Advance Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/clock/reset": {
+      "post": {
+        "summary": "Reset Demo Clock",
+        "description": "DEMO ONLY — reset the test clock back to real UTC.",
+        "operationId": "reset_demo_clock_demo_clock_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Reset Demo Clock Demo Clock Reset Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/api/data": {
+      "get": {
+        "summary": "Dashboard Data",
+        "operationId": "dashboard_data_dashboard_api_data_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Dashboard Data Dashboard Api Data Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBasic": []
+          }
+        ]
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "summary": "Dashboard Html",
+        "operationId": "dashboard_html_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBasic": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ConfirmQuoteRequest": {
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Quote Id"
+          },
+          "customer_phone": {
+            "type": "string",
+            "maxLength": 25,
+            "minLength": 10,
+            "title": "Customer Phone"
+          },
+          "slot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Id"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quote_id",
+          "customer_phone"
+        ],
+        "title": "ConfirmQuoteRequest"
+      },
+      "ConfirmReservationRequest": {
+        "properties": {
+          "reservation_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Reservation Id"
+          },
+          "customer_phone": {
+            "type": "string",
+            "maxLength": 25,
+            "minLength": 10,
+            "title": "Customer Phone"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reservation_id",
+          "customer_phone"
+        ],
+        "title": "ConfirmReservationRequest"
+      },
+      "CreateLostDemandRequest": {
+        "properties": {
+          "customer_phone": {
+            "type": "string",
+            "maxLength": 25,
+            "minLength": 10,
+            "title": "Customer Phone"
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Sku"
+          },
+          "qty": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Qty"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "out_of_stock",
+              "insufficient_stock",
+              "price_too_high",
+              "slot_full",
+              "no_reply",
+              "unknown_item",
+              "quote_expired",
+              "customer_cancelled",
+              "other"
+            ],
+            "title": "Reason",
+            "default": "out_of_stock"
+          },
+          "recovery_trigger": {
+            "type": "string",
+            "enum": [
+              "restock",
+              "price_drop",
+              "slot_open",
+              "manual"
+            ],
+            "title": "Recovery Trigger",
+            "default": "restock"
+          },
+          "consented": {
+            "type": "boolean",
+            "title": "Consented"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "customer_phone",
+          "sku",
+          "qty",
+          "consented"
+        ],
+        "title": "CreateLostDemandRequest",
+        "description": "Flat schema for POST /api/lost-demand. Never accepts client-supplied prices."
+      },
+      "CreateQuoteRequest": {
+        "properties": {
+          "customer_phone": {
+            "type": "string",
+            "maxLength": 25,
+            "minLength": 10,
+            "title": "Customer Phone"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteItemInput"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "slot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "customer_phone",
+          "items"
+        ],
+        "title": "CreateQuoteRequest"
+      },
+      "CreateSingleQuoteRequest": {
+        "properties": {
+          "customer_phone": {
+            "type": "string",
+            "maxLength": 25,
+            "minLength": 10,
+            "title": "Customer Phone"
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Sku"
+          },
+          "qty": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Qty"
+          },
+          "slot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "customer_phone",
+          "sku",
+          "qty"
+        ],
+        "title": "CreateSingleQuoteRequest"
+      },
+      "CustomerStopRequest": {
+        "properties": {
+          "customer_phone": {
+            "type": "string",
+            "maxLength": 25,
+            "minLength": 10,
+            "title": "Customer Phone"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "customer_phone"
+        ],
+        "title": "CustomerStopRequest"
+      },
+      "DemoClockAdvanceRequest": {
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Hours",
+            "default": 0
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 43200.0,
+            "minimum": 0.0,
+            "title": "Minutes",
+            "default": 0
+          },
+          "seconds": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Seconds",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "DemoClockAdvanceRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LostDemandConsentRequest": {
+        "properties": {
+          "lost_demand_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Lost Demand Id"
+          },
+          "customer_phone": {
+            "type": "string",
+            "maxLength": 25,
+            "minLength": 10,
+            "title": "Customer Phone"
+          },
+          "consented": {
+            "type": "boolean",
+            "title": "Consented"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lost_demand_id",
+          "customer_phone",
+          "consented"
+        ],
+        "title": "LostDemandConsentRequest"
+      },
+      "OwnerCommandRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "OwnerCommandRequest"
+      },
+      "ProductSearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Query"
+          },
+          "max_results": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Results",
+            "default": 5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "ProductSearchRequest"
+      },
+      "QuoteItemInput": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Sku"
+          },
+          "qty": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Qty"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku",
+          "qty"
+        ],
+        "title": "QuoteItemInput"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBasic": {
+        "type": "http",
+        "scheme": "basic"
+      }
+    }
+  }
+}

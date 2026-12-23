@@ -19,6 +19,9 @@ import uuid
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
+from app.lost_demand import release_held_reservations_for_customer
+from app.security import sanitize_error_text
+
 WHATSAPP_WINDOW_HOURS = 24
 DEFAULT_MAX_RETRIES = 3
 
@@ -83,6 +86,7 @@ class FollowupScheduler:
         retry_backoff_minutes: int = 5,
     ) -> None:
         self._client = client
+        self._db_name = db_name
         self._db = client[db_name]
         self.store_id = store_id
         self._sender = sender
@@ -162,50 +166,76 @@ class FollowupScheduler:
             return {"status": "duplicate_ignored", "created": False, "followup": existing}
 
     def handle_stop(self, *, customer_phone: str) -> dict[str, Any]:
-        """Honour STOP: opt customer out and cancel ALL pending follow-ups immediately."""
+        """Honour STOP atomically inside ONE MongoDB transaction.
+
+        Atomically:
+          1. Marks customer `opt_in_status="opted_out"`.
+          2. Cancels all pending follow-ups.
+          3. Declines open Lost Demand records.
+          4. Releases applicable held product reservations.
+        """
         now = self._clock()
-        self._db["customers"].update_one(
-            {"store_id": self.store_id, "phone_number": customer_phone},
-            {
-                "$set": {
-                    "opt_in_status": "opted_out",
-                    "opted_out_at": now,
-                    "updated_at": now,
+
+        def _stop_txn(session: Any) -> dict[str, Any]:
+            self._db["customers"].update_one(
+                {"store_id": self.store_id, "phone_number": customer_phone},
+                {
+                    "$set": {
+                        "opt_in_status": "opted_out",
+                        "opted_out_at": now,
+                        "updated_at": now,
+                    },
+                    "$setOnInsert": {
+                        "created_at": now,
+                    },
                 },
-                "$setOnInsert": {
-                    "created_at": now,
+                upsert=True,
+                session=session,
+            )
+            cancelled = self._db["followups"].update_many(
+                {
+                    "store_id": self.store_id,
+                    "customer_phone": customer_phone,
+                    "status": "pending",
                 },
-            },
-            upsert=True,
-        )
-        cancelled = self._db["followups"].update_many(
-            {
-                "store_id": self.store_id,
-                "customer_phone": customer_phone,
-                "status": "pending",
-            },
-            {
-                "$set": {
-                    "status": "cancelled",
-                    "cancel_reason": "customer_stop",
-                    "cancelled_at": now,
-                    "updated_at": now,
-                }
-            },
-        )
-        ld_updated = self._db["lost_demand"].update_many(
-            {
-                "store_id": self.store_id,
-                "customer_phone": customer_phone,
-                "status": "open",
-            },
-            {"$set": {"notify_consent": "declined", "updated_at": now}},
-        )
-        return {
-            "status": "opted_out",
-            "cancelled_followups": cancelled.modified_count,
-            "lost_demand_declined": ld_updated.modified_count,
-        }
+                {
+                    "$set": {
+                        "status": "cancelled",
+                        "cancel_reason": "customer_stop",
+                        "cancelled_at": now,
+                        "updated_at": now,
+                    }
+                },
+                session=session,
+            )
+            ld_updated = self._db["lost_demand"].update_many(
+                {
+                    "store_id": self.store_id,
+                    "customer_phone": customer_phone,
+                    "status": "open",
+                    "notify_consent": {"$ne": "declined"},
+                },
+                {"$set": {"notify_consent": "declined", "updated_at": now}},
+                session=session,
+            )
+            released_reservations = release_held_reservations_for_customer(
+                client=self._client,
+                db_name=self._db_name,
+                store_id=self.store_id,
+                customer_phone=customer_phone,
+                now=now,
+                reason="customer_stop",
+                session=session,
+            )
+            return {
+                "status": "opted_out",
+                "cancelled_followups": cancelled.modified_count,
+                "lost_demand_declined": ld_updated.modified_count,
+                "released_reservations": released_reservations,
+            }
+
+        with self._client.start_session() as session:
+            return session.with_transaction(_stop_txn)
 
     def _claim_next_due(self, now: datetime) -> dict[str, Any] | None:
         return self._db["followups"].find_one_and_update(
@@ -315,7 +345,7 @@ class FollowupScheduler:
             except Exception as exc:
                 new_retry = int(job.get("retry_count", 0)) + 1
                 max_retries = int(job.get("max_retries", self._default_max_retries))
-                err_msg = f"{type(exc).__name__}: {str(exc)[:200]}"
+                err_msg = sanitize_error_text(f"{type(exc).__name__}: {exc}", max_len=200)
                 if new_retry >= max_retries:
                     self._db["followups"].update_one(
                         {"store_id": self.store_id, "followup_id": fid},

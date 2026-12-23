@@ -16,8 +16,9 @@ from app.config import Settings, get_settings
 from app.dashboard import build_dashboard_snapshot, render_dashboard_html
 from app.db import create_mongo_client, ensure_indexes
 from app.events import MongoRawEventStore, RawEventStoreProtocol
-from app.followups import DemoClock
+from app.followups import DemoClock, FollowupScheduler
 from app.kipps_client import KippsClient
+from app.lost_demand import LostDemandService
 from app.orders import OrderService
 from app.security import SlidingWindowRateLimiter
 from app.webhook_auth import WebhookVerificationError, verify_webhook_signature
@@ -25,6 +26,11 @@ from app.webhook_auth import WebhookVerificationError, verify_webhook_signature
 _basic_auth = HTTPBasic(auto_error=False)
 logger = logging.getLogger("munimai.api.validation")
 MAX_WEBHOOK_BODY_BYTES = 1_048_576  # 1 MiB
+
+
+def _disabled_outbound_sender(*_args: Any, **_kwargs: Any) -> None:
+    """Guarantees backend endpoints never send outbound WhatsApp messages."""
+    raise RuntimeError("Outbound WhatsApp sending is disabled.")
 
 
 class DemoClockAdvanceRequest(BaseModel):
@@ -42,6 +48,8 @@ def create_app(
     enable_demo_clock: bool | None = None,
     dashboard_db: Any = None,
     order_service: OrderService | None = None,
+    lost_demand_service: LostDemandService | None = None,
+    followup_scheduler: FollowupScheduler | None = None,
     kipps_client: Any = None,
     api_rate_limit: int = 60,
     webhook_rate_limit: int = 60,
@@ -97,6 +105,33 @@ def create_app(
             )
         else:
             app.state.order_service = None
+
+        if lost_demand_service is not None:
+            app.state.lost_demand_service = lost_demand_service
+        elif mongo_client is not None:
+            app.state.lost_demand_service = LostDemandService(
+                client=mongo_client,
+                db_name=cfg.mongodb_db_name,
+                store_id=cfg.store_id,
+                clock=clock,
+            )
+        else:
+            app.state.lost_demand_service = None
+
+        if followup_scheduler is not None:
+            app.state.followup_scheduler = followup_scheduler
+        elif mongo_client is not None:
+            # Outbound WhatsApp sending stays disabled until separately verified.
+            app.state.followup_scheduler = FollowupScheduler(
+                client=mongo_client,
+                db_name=cfg.mongodb_db_name,
+                store_id=cfg.store_id,
+                sender=_disabled_outbound_sender,
+                approved_templates={},
+                clock=clock,
+            )
+        else:
+            app.state.followup_scheduler = None
 
         if kipps_client is not None:
             app.state.kipps_client = kipps_client
@@ -175,19 +210,6 @@ def create_app(
             request.url.path,
             safe_errors,
         )
-        # Temporary privacy-safe diagnostic for POST /api/products/search max_results only.
-        # Never logs query, headers, API keys, phone numbers, or full request body.
-        if (
-            request.url.path == "/api/products/search"
-            and isinstance(exc.body, dict)
-            and any(tuple(err.get("loc") or ()) == ("body", "max_results") for err in exc.errors())
-        ):
-            raw_max = exc.body.get("max_results")
-            logger.warning(
-                "TEMP_DIAG products/search max_results type=%s repr=%s",
-                type(raw_max).__name__,
-                repr(raw_max)[:80],
-            )
         if request.url.path.startswith("/api/"):
             fields = [
                 ".".join(str(part) for part in err.get("loc", ()))

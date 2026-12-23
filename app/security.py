@@ -33,8 +33,14 @@ class SlidingWindowRateLimiter:
 _SECRET_SCRUB_PATTERNS = [
     (re.compile(r"([?&](?:key|api_key|token|secret)=)[^&\s'\"]+", re.IGNORECASE), r"\1[REDACTED]"),
     (re.compile(r"\bAQ\.[A-Za-z0-9_-]{8,}"), "AQ.[REDACTED]"),
+    (re.compile(r"\b(X-MunimAI-Api-Key\s*[:=]\s*)\S+", re.IGNORECASE), r"\1[REDACTED]"),
     (re.compile(r"\b(Api-Key|Bearer|Token)\s+\S+", re.IGNORECASE), r"\1 [REDACTED]"),
+    # Standalone Kipps/DRF-style API keys (8-char prefix + '.' + 24+ char secret).
+    (re.compile(r"\b[A-Za-z0-9]{8}\.[A-Za-z0-9]{24,}\b"), "[REDACTED_API_KEY]"),
     (re.compile(r"mongodb(?:\+srv)?://[^\s'\"]+", re.IGNORECASE), "mongodb://[REDACTED]"),
+    # Indian E.164 / 91-prefixed or bare 10-digit mobile numbers.
+    (re.compile(r"(?<!\d)\+?91[\s-]?[6-9]\d{4}[\s-]?\d{5}(?!\d)"), "[REDACTED_PHONE]"),
+    (re.compile(r"(?<!\d)[6-9]\d{9}(?!\d)"), "[REDACTED_PHONE]"),
 ]
 
 

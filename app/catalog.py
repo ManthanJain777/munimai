@@ -343,3 +343,12 @@ def get_quote_owner_id(db: Any, *, store_id: str, quote_id: str) -> str | None:
     )
     return doc.get("customer_id") if doc else None
 
+
+def get_reservation_owner_id(db: Any, *, store_id: str, reservation_id: str) -> str | None:
+    """Read-only ownership check returning ONLY `customer_id` (no reservation details leaked)."""
+    doc = db["reservations"].find_one(
+        {"store_id": store_id, "reservation_id": reservation_id},
+        {"_id": 0, "customer_id": 1},
+    )
+    return doc.get("customer_id") if doc else None
+
