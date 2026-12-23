@@ -32,6 +32,8 @@ def _make_settings(**overrides) -> Settings:
         webhook_verify_signature=False,
         webhook_signature_header="",
         webhook_secret="",
+        munimai_api_key="test-munimai-key",
+        sniffer_enabled=True,
         dashboard_username="owner",
         dashboard_password="strong-demo-password",
     )
@@ -57,19 +59,21 @@ def test_sniffer_rate_limit_body_size_and_warning_header() -> None:
         settings=_make_settings(),
         event_store=store,
         ping_fn=lambda: True,
+        api_rate_limit=100,
         webhook_rate_limit=2,
         max_webhook_body_bytes=64,
     )
+    auth_h = {"X-MunimAI-Api-Key": "test-munimai-key"}
     with TestClient(app) as c:
-        r1 = c.post("/webhooks/sniffer", json={"event_id": "e1"})
+        r1 = c.post("/webhooks/sniffer", json={"event_id": "e1"}, headers=auth_h)
         assert r1.status_code == 200
-        assert r1.headers.get("x-security-warning") == "temporary-unauthenticated-sniffer"
+        assert r1.headers.get("x-security-warning") == "temporary-sniffer-endpoint"
 
-        big = c.post("/webhooks/sniffer", content=b"x" * 100)
+        big = c.post("/webhooks/sniffer", content=b"x" * 100, headers=auth_h)
         assert big.status_code == 413
 
         # 3rd request in window hits 429 rate limit.
-        r3 = c.post("/webhooks/sniffer", json={"event_id": "e3"})
+        r3 = c.post("/webhooks/sniffer", json={"event_id": "e3"}, headers=auth_h)
         assert r3.status_code == 429
         assert "Retry-After" in r3.headers
 
@@ -93,7 +97,11 @@ def test_unhandled_exception_returns_generic_500_without_traceback() -> None:
 
     app = create_app(settings=_make_settings(), event_store=_BrokenStore(), ping_fn=lambda: True)
     with TestClient(app, raise_server_exceptions=False) as c:
-        resp = c.post("/webhooks/sniffer", json={"event_id": "boom"})
+        resp = c.post(
+            "/webhooks/sniffer",
+            json={"event_id": "boom"},
+            headers={"X-MunimAI-Api-Key": "test-munimai-key"},
+        )
     assert resp.status_code == 500
     assert resp.json() == {"detail": "Internal server error."}
     assert "supersecret" not in resp.text

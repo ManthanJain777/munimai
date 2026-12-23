@@ -131,6 +131,8 @@ class OrderService:
         quoted_items: list[dict[str, Any]] = []
         changes: list[dict[str, Any]] = []
         subtotal_paise = 0
+        effective_is_demo = bool(is_demo)
+        effective_demo_label = demo_label
 
         for req in items_request:
             sku = req["sku"]
@@ -144,6 +146,11 @@ class OrderService:
             if not product:
                 changes.append({"type": "item_unavailable", "sku": sku})
                 continue
+
+            if product.get("is_demo"):
+                effective_is_demo = True
+                if effective_demo_label is None:
+                    effective_demo_label = product.get("demo_label") or "DEMO_DATA"
 
             available = int(product["stock_qty"]) - int(product.get("reserved_qty", 0))
             if available < qty:
@@ -187,6 +194,10 @@ class OrderService:
                 )
             else:
                 selected_slot = slot_id
+                if slot.get("is_demo"):
+                    effective_is_demo = True
+                    if effective_demo_label is None:
+                        effective_demo_label = slot.get("demo_label") or "DEMO_DATA"
 
         if changes:
             return {
@@ -211,8 +222,8 @@ class OrderService:
             "expires_at": expires_at,
             "created_at": now,
             "updated_at": now,
-            "is_demo": is_demo,
-            "demo_label": demo_label,
+            "is_demo": effective_is_demo,
+            "demo_label": effective_demo_label,
         }
         self._db["quotes"].insert_one(doc)
         doc.pop("_id", None)
@@ -307,6 +318,8 @@ class OrderService:
         customer_id: str,
         idempotency_key: str,
         quote_id: str | None = None,
+        slot_id: str | None = None,
+        require_slot: bool = False,
         auto_requote: bool = True,
     ) -> dict[str, Any]:
         """Confirm a quote in ONE MongoDB ACID transaction with idempotency.
@@ -469,13 +482,23 @@ class OrderService:
                             }
                         )
 
-            # 2) Atomically verify capacity and book slot if requested.
-            slot_id = q.get("slot_id")
-            if slot_id and not changes:
+            # 2) Atomically verify capacity and book slot if selected (or required).
+            requested_slot = slot_id.strip() if isinstance(slot_id, str) and slot_id.strip() else None
+            effective_slot_id = requested_slot or q.get("slot_id")
+            if require_slot and not effective_slot_id:
+                raise _TxAbort(
+                    {
+                        "status": "slot_required",
+                        "created": False,
+                        "order": None,
+                        "changes": [{"type": "slot_required"}],
+                    }
+                )
+            if effective_slot_id and not changes:
                 slot_upd = self._db["slots"].update_one(
                     {
                         "store_id": self.store_id,
-                        "slot_id": slot_id,
+                        "slot_id": effective_slot_id,
                         "status": "open",
                         "$expr": {"$lt": ["$booked_count", "$capacity"]},
                     },
@@ -486,12 +509,12 @@ class OrderService:
                     alts = [
                         s["slot_id"]
                         for s in self._find_open_slots(session=session)
-                        if s["slot_id"] != slot_id
+                        if s["slot_id"] != effective_slot_id
                     ]
                     changes.append(
                         {
                             "type": "slot_full",
-                            "slot_id": slot_id,
+                            "slot_id": effective_slot_id,
                             "alternative_slots": alts,
                         }
                     )
@@ -508,10 +531,34 @@ class OrderService:
                     }
                 )
 
-            # 3) Mark quote confirmed and insert order in the same transaction.
+            # 3) Derive demo metadata if final selected slot (e.g. override) is demo data,
+            #    preserving any existing custom demo_label on the quote.
+            effective_is_demo = bool(q.get("is_demo", False))
+            effective_demo_label = q.get("demo_label")
+            if effective_slot_id:
+                final_slot = self._db["slots"].find_one(
+                    {"store_id": self.store_id, "slot_id": effective_slot_id},
+                    {"_id": 0, "is_demo": 1, "demo_label": 1},
+                    session=session,
+                )
+                if final_slot and final_slot.get("is_demo"):
+                    effective_is_demo = True
+                    if effective_demo_label is None:
+                        effective_demo_label = final_slot.get("demo_label") or "DEMO_DATA"
+
+            # 4) Mark quote confirmed and insert order in the same transaction.
             self._db["quotes"].update_one(
                 {"store_id": self.store_id, "quote_id": target_quote_id},
-                {"$set": {"status": "confirmed", "confirmed_at": now, "updated_at": now}},
+                {
+                    "$set": {
+                        "status": "confirmed",
+                        "slot_id": effective_slot_id,
+                        "is_demo": effective_is_demo,
+                        "demo_label": effective_demo_label,
+                        "confirmed_at": now,
+                        "updated_at": now,
+                    }
+                },
                 session=session,
             )
 
@@ -523,7 +570,7 @@ class OrderService:
                 "customer_id": customer_id,
                 "customer_phone": q.get("customer_phone"),
                 "items": q["items"],
-                "slot_id": slot_id,
+                "slot_id": effective_slot_id,
                 "subtotal_paise": int(q["subtotal_paise"]),
                 "discount_paise": int(q.get("discount_paise", 0)),
                 "total_paise": int(q["total_paise"]),
@@ -532,8 +579,8 @@ class OrderService:
                 "confirmed_at": now,
                 "created_at": now,
                 "updated_at": now,
-                "is_demo": bool(q.get("is_demo", False)),
-                "demo_label": q.get("demo_label"),
+                "is_demo": effective_is_demo,
+                "demo_label": effective_demo_label,
             }
             self._db["orders"].insert_one(order_doc, session=session)
             order_doc.pop("_id", None)
@@ -580,7 +627,9 @@ class OrderService:
                 re_quote = rq_res.get("quote")
 
             res["re_quote"] = re_quote
-            if res["changes"] and res["status"] != "quote_expired":
+            if res["status"] == "slot_required":
+                res["message"] = "Kripya delivery slot chunein aur dobara confirm karein."
+            elif res["changes"] and res["status"] != "quote_expired":
                 res["message"] = _build_change_explanation(res["changes"])
             elif res["status"] == "quote_expired":
                 res["message"] = "Quote expire ho gaya hai. Naya quote bana diya hai — kripya confirm karein."

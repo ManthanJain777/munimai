@@ -289,13 +289,14 @@ def test_demo_clock_endpoint_toggle_and_advance() -> None:
     cfg = Settings(
         mongodb_uri="",
         mongodb_db_name="unused",
-        store_id="demo-kirana-001",
+        store_id="sharma-kirana-demo-001",
         kipps_api_base_url="https://backend.kipps.ai",
         kipps_api_key="k",
         kipps_auth_scheme="Api-Key",
         webhook_verify_signature=False,
         webhook_signature_header="",
         webhook_secret="",
+        munimai_api_key="test-munimai-key",
     )
 
     # Disabled by default -> 403.

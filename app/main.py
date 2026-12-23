@@ -1,22 +1,29 @@
 from contextlib import asynccontextmanager
+import logging
 import os
 import secrets
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field
 
+from app.api_common import api_response, require_munimai_api_key
+from app.api_routes import router as api_router
 from app.config import Settings, get_settings
 from app.dashboard import build_dashboard_snapshot, render_dashboard_html
 from app.db import create_mongo_client, ensure_indexes
 from app.events import MongoRawEventStore, RawEventStoreProtocol
 from app.followups import DemoClock
+from app.kipps_client import KippsClient
+from app.orders import OrderService
 from app.security import SlidingWindowRateLimiter
 from app.webhook_auth import WebhookVerificationError, verify_webhook_signature
 
 _basic_auth = HTTPBasic(auto_error=False)
+logger = logging.getLogger("munimai.api.validation")
 MAX_WEBHOOK_BODY_BYTES = 1_048_576  # 1 MiB
 
 
@@ -34,6 +41,9 @@ def create_app(
     demo_clock: DemoClock | None = None,
     enable_demo_clock: bool | None = None,
     dashboard_db: Any = None,
+    order_service: OrderService | None = None,
+    kipps_client: Any = None,
+    api_rate_limit: int = 60,
     webhook_rate_limit: int = 60,
     dashboard_rate_limit: int = 20,
     max_webhook_body_bytes: int = MAX_WEBHOOK_BODY_BYTES,
@@ -48,11 +58,14 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if not (cfg.munimai_api_key or "").strip():
+            raise RuntimeError(
+                "Startup failed: MUNIMAI_API_KEY is missing. Set MUNIMAI_API_KEY in your environment or .env file."
+            )
+
         mongo_client = None
-        if dashboard_db is not None:
-            app.state.db = dashboard_db
-        else:
-            app.state.db = None
+        created_kipps_client = None
+        app.state.db = dashboard_db
 
         if event_store is not None:
             app.state.event_store = event_store
@@ -71,9 +84,38 @@ def create_app(
             app.state.event_store = None
             app.state.mongo_ping = lambda: False
 
+        # Instantiate services once per app lifecycle.
+        if order_service is not None:
+            app.state.order_service = order_service
+        elif mongo_client is not None:
+            app.state.order_service = OrderService(
+                client=mongo_client,
+                db_name=cfg.mongodb_db_name,
+                store_id=cfg.store_id,
+                stage_sync=None,  # post-commit CRM sync handled safely per request
+                clock=clock,
+            )
+        else:
+            app.state.order_service = None
+
+        if kipps_client is not None:
+            app.state.kipps_client = kipps_client
+        elif cfg.kipps_api_key:
+            created_kipps_client = KippsClient(
+                base_url=cfg.kipps_api_base_url,
+                api_key=cfg.kipps_api_key,
+                auth_scheme=cfg.kipps_auth_scheme,
+            )
+            app.state.kipps_client = created_kipps_client
+        else:
+            app.state.kipps_client = None
+
         app.state.settings = cfg
         app.state.demo_clock = clock
         app.state.demo_clock_enabled = demo_enabled
+        app.state.api_limiter = SlidingWindowRateLimiter(
+            max_requests=api_rate_limit, window_seconds=60.0
+        )
         app.state.webhook_limiter = SlidingWindowRateLimiter(
             max_requests=webhook_rate_limit, window_seconds=60.0
         )
@@ -84,23 +126,105 @@ def create_app(
         try:
             yield
         finally:
+            if created_kipps_client is not None:
+                created_kipps_client.close()
             if mongo_client is not None:
                 mongo_client.close()
 
     app = FastAPI(
-        title="MunimAI (Phase 0 Probe)",
-        version="0.1.0",
+        title="MunimAI API",
+        version="0.2.0",
         description=(
-            "Minimal FastAPI app for verifying documented Kipps AI API endpoints "
-            "and capturing raw webhook payloads. Free-form WhatsApp replies and "
-            "webhook signature verification remain UNRESOLVED."
+            "FastAPI integration layer exposing MunimAI business truth as JSON "
+            "API Functions for Kipps.AI WhatsApp Agent. Free-form outbound WhatsApp "
+            "replies and webhook signature verification remain UNRESOLVED."
         ),
         lifespan=lifespan,
     )
 
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+        # Return flat JSON bodies directly when our auth/API handlers provide a dict.
+        if isinstance(exc.detail, dict):
+            return JSONResponse(
+                status_code=exc.status_code,
+                content=exc.detail,
+                headers=exc.headers,
+            )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        # Deliberately excludes submitted values ("input") so phone numbers/secrets never log.
+        safe_errors = [
+            {
+                "location": error.get("loc"),
+                "message": error.get("msg"),
+                "type": error.get("type"),
+            }
+            for error in exc.errors()
+        ]
+        logger.warning(
+            "API validation failed: path=%s errors=%s",
+            request.url.path,
+            safe_errors,
+        )
+        # Temporary privacy-safe diagnostic for POST /api/products/search max_results only.
+        # Never logs query, headers, API keys, phone numbers, or full request body.
+        if (
+            request.url.path == "/api/products/search"
+            and isinstance(exc.body, dict)
+            and any(tuple(err.get("loc") or ()) == ("body", "max_results") for err in exc.errors())
+        ):
+            raw_max = exc.body.get("max_results")
+            logger.warning(
+                "TEMP_DIAG products/search max_results type=%s repr=%s",
+                type(raw_max).__name__,
+                repr(raw_max)[:80],
+            )
+        if request.url.path.startswith("/api/"):
+            fields = [
+                ".".join(str(part) for part in err.get("loc", ()))
+                for err in exc.errors()
+            ]
+            msg = f"Invalid request input for field(s): {', '.join(fields) or 'body'}."
+            return JSONResponse(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                content=api_response(
+                    ok=False,
+                    status_code="validation_error",
+                    data={"invalid_fields": fields},
+                    message_for_customer="Kripya sahi details (valid phone number, item aur quantity) bhejein.",
+                    next_action="ask_clarifying_question",
+                    error={"code": "validation_error", "message": msg},
+                ),
+            )
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": safe_errors},
+        )
+
     @app.exception_handler(Exception)
-    async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    async def unhandled_exception_handler(request: Request, _exc: Exception) -> JSONResponse:
         # Never leak stack traces, Mongo URIs, or secrets in HTTP 500 responses.
+        if request.url.path.startswith("/api/"):
+            return JSONResponse(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                content=api_response(
+                    ok=False,
+                    status_code="internal_error",
+                    data={},
+                    message_for_customer="Abhi technical dikkat aa gayi hai. Kripya thodi der baad try karein.",
+                    next_action="retry_later",
+                    error={"code": "internal_error", "message": "Internal server error."},
+                ),
+            )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": "Internal server error."},
@@ -116,6 +240,8 @@ def create_app(
                 headers={"Retry-After": str(retry_after)},
             )
 
+    app.include_router(api_router)
+
     @app.get("/health")
     def health(request: Request) -> dict[str, Any]:
         mongo_ok = False
@@ -127,20 +253,28 @@ def create_app(
             "status": "ok" if mongo_ok else "degraded",
             "mongo_connected": mongo_ok,
             "store_id": request.app.state.settings.store_id,
+            "sniffer_enabled": request.app.state.settings.sniffer_enabled,
             "webhook_verify_signature": request.app.state.settings.webhook_verify_signature,
             "free_form_reply_status": "unresolved",
         }
 
     @app.post("/webhooks/sniffer")
     async def webhook_sniffer(request: Request, response: Response) -> dict[str, Any]:
-        """TEMPORARY DISCOVERY ENDPOINT — NOT SECURE.
+        """TEMPORARY DISCOVERY ENDPOINT — disabled unless SNIFFER_ENABLED=true.
 
-        Accepts any POST, stores headers and raw body unchanged in MongoDB
-        with unique deduplication on (store_id, event_id). Signature
-        verification is OFF by default until Kipps documents it.
+        When enabled, requires `X-MunimAI-Api-Key`. Stores headers and raw body
+        in MongoDB with unique deduplication on (store_id, event_id).
         """
+        active_cfg: Settings = request.app.state.settings
+        if not active_cfg.sniffer_enabled:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Webhook sniffer is disabled. Set SNIFFER_ENABLED=true to enable temporarily.",
+            )
+
+        require_munimai_api_key(request)
         _check_rate_limit(request, request.app.state.webhook_limiter)
-        response.headers["X-Security-Warning"] = "temporary-unauthenticated-sniffer"
+        response.headers["X-Security-Warning"] = "temporary-sniffer-endpoint"
 
         store: RawEventStoreProtocol | None = request.app.state.event_store
         if store is None:
@@ -156,7 +290,6 @@ def create_app(
                 detail="Payload exceeds maximum allowed size.",
             )
         headers = dict(request.headers.items())
-        active_cfg: Settings = request.app.state.settings
 
         try:
             verified = verify_webhook_signature(
@@ -288,4 +421,3 @@ def create_app(
 
 
 app = create_app()
-

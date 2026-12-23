@@ -22,7 +22,9 @@ class Settings:
     webhook_verify_signature: bool
     webhook_signature_header: str
     webhook_secret: str
-    owner_phone_number: str = ""
+    munimai_api_key: str = ""
+    sniffer_enabled: bool = False
+    owner_phone: str = ""
     dashboard_username: str = "owner"
     dashboard_password: str = ""
 
@@ -31,7 +33,7 @@ def get_settings() -> Settings:
     return Settings(
         mongodb_uri=os.getenv("MONGODB_URI", "").strip(),
         mongodb_db_name=os.getenv("MONGODB_DB_NAME", "munimai").strip() or "munimai",
-        store_id=os.getenv("STORE_ID", "demo-kirana-001").strip() or "demo-kirana-001",
+        store_id=os.getenv("STORE_ID", "sharma-kirana-demo-001").strip() or "sharma-kirana-demo-001",
         kipps_api_base_url=(
             os.getenv("KIPPS_API_BASE_URL", "https://backend.kipps.ai").strip().rstrip("/")
         ),
@@ -40,7 +42,9 @@ def get_settings() -> Settings:
         webhook_verify_signature=_parse_bool(os.getenv("WEBHOOK_VERIFY_SIGNATURE"), default=False),
         webhook_signature_header=os.getenv("WEBHOOK_SIGNATURE_HEADER", "").strip(),
         webhook_secret=os.getenv("WEBHOOK_SECRET", "").strip(),
-        owner_phone_number=os.getenv("OWNER_PHONE_NUMBER", "").strip(),
+        munimai_api_key=os.getenv("MUNIMAI_API_KEY", "").strip(),
+        sniffer_enabled=_parse_bool(os.getenv("SNIFFER_ENABLED"), default=False),
+        owner_phone=os.getenv("OWNER_PHONE", "").strip(),
         dashboard_username=os.getenv("DASHBOARD_USERNAME", "owner").strip() or "owner",
         dashboard_password=os.getenv("DASHBOARD_PASSWORD", "").strip(),
     )

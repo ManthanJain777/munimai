@@ -38,13 +38,15 @@ def make_settings(**overrides: Any) -> Settings:
     defaults = dict(
         mongodb_uri="",
         mongodb_db_name="munimai_test",
-        store_id="demo-kirana-001",
+        store_id="sharma-kirana-demo-001",
         kipps_api_base_url="https://backend.kipps.ai",
         kipps_api_key="test-key",
         kipps_auth_scheme="Api-Key",
         webhook_verify_signature=False,
         webhook_signature_header="",
         webhook_secret="",
+        munimai_api_key="test-munimai-key",
+        sniffer_enabled=True,
     )
     defaults.update(overrides)
     return Settings(**defaults)
@@ -59,7 +61,7 @@ def test_health_endpoint() -> None:
     body = resp.json()
     assert body["status"] == "ok"
     assert body["mongo_connected"] is True
-    assert body["store_id"] == "demo-kirana-001"
+    assert body["store_id"] == "sharma-kirana-demo-001"
     assert body["webhook_verify_signature"] is False
     assert body["free_form_reply_status"] == "unresolved"
 
@@ -74,12 +76,20 @@ def test_sniffer_stores_raw_headers_and_body_and_dedupes_by_hash() -> None:
         r1 = client.post(
             "/webhooks/sniffer?foo=bar",
             content=payload,
-            headers={"Content-Type": "application/json", "X-Custom-Header": "abc123"},
+            headers={
+                "Content-Type": "application/json",
+                "X-Custom-Header": "abc123",
+                "X-MunimAI-Api-Key": "test-munimai-key",
+            },
         )
         r2 = client.post(
             "/webhooks/sniffer?foo=bar",
             content=payload,
-            headers={"Content-Type": "application/json", "X-Custom-Header": "abc123"},
+            headers={
+                "Content-Type": "application/json",
+                "X-Custom-Header": "abc123",
+                "X-MunimAI-Api-Key": "test-munimai-key",
+            },
         )
 
     assert r1.status_code == 200
@@ -94,7 +104,7 @@ def test_sniffer_stores_raw_headers_and_body_and_dedupes_by_hash() -> None:
 
     assert len(col.docs) == 1
     saved = col.docs[0]
-    assert saved["store_id"] == "demo-kirana-001"
+    assert saved["store_id"] == "sharma-kirana-demo-001"
     assert saved["raw_body"] == payload.decode("utf-8")
     assert saved["headers"]["x-custom-header"] == "abc123"
     assert saved["query_params"] == {"foo": "bar"}
@@ -105,10 +115,11 @@ def test_sniffer_dedupes_by_explicit_event_id_even_if_body_changes() -> None:
     col = FakeCollection()
     store = MongoRawEventStore(col)
     app = create_app(settings=make_settings(), event_store=store, ping_fn=lambda: True)
+    auth_headers = {"X-MunimAI-Api-Key": "test-munimai-key"}
 
     with TestClient(app) as client:
-        r1 = client.post("/webhooks/sniffer", json={"event_id": "evt-1", "text": "first"})
-        r2 = client.post("/webhooks/sniffer", json={"event_id": "evt-1", "text": "retry"})
+        r1 = client.post("/webhooks/sniffer", json={"event_id": "evt-1", "text": "first"}, headers=auth_headers)
+        r2 = client.post("/webhooks/sniffer", json={"event_id": "evt-1", "text": "retry"}, headers=auth_headers)
 
     assert r1.json()["stored"] is True
     assert r1.json()["event_id"] == "evt-1"
@@ -133,18 +144,19 @@ def test_sniffer_signature_verification_when_enabled() -> None:
     )
     body = b'{"event_id": "evt-sig-1"}'
     good_sig = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    base_headers = {"X-MunimAI-Api-Key": "test-munimai-key"}
 
     with TestClient(app) as client:
-        missing = client.post("/webhooks/sniffer", content=body)
+        missing = client.post("/webhooks/sniffer", content=body, headers=base_headers)
         bad = client.post(
             "/webhooks/sniffer",
             content=body,
-            headers={"X-Kipps-Signature": "sha256=deadbeef"},
+            headers={**base_headers, "X-Kipps-Signature": "sha256=deadbeef"},
         )
         ok = client.post(
             "/webhooks/sniffer",
             content=body,
-            headers={"X-Kipps-Signature": f"sha256={good_sig}"},
+            headers={**base_headers, "X-Kipps-Signature": f"sha256={good_sig}"},
         )
 
     assert missing.status_code == 401

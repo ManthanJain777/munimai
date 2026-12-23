@@ -199,6 +199,7 @@ def test_dashboard_auth_metrics_and_masked_phones(dash_ctx) -> None:
         webhook_verify_signature=False,
         webhook_signature_header="",
         webhook_secret="",
+        munimai_api_key="test-munimai-key",
         dashboard_username="owner",
         dashboard_password="",
     )
@@ -216,6 +217,7 @@ def test_dashboard_auth_metrics_and_masked_phones(dash_ctx) -> None:
         webhook_verify_signature=False,
         webhook_signature_header="",
         webhook_secret="",
+        munimai_api_key="test-munimai-key",
         dashboard_username="owner",
         dashboard_password="secret-pass-123",
     )
