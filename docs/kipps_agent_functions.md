@@ -249,6 +249,8 @@ Reference for wiring the **MunimAI FastAPI backend** into **Kipps.AI WhatsApp Ag
 ---
 
 ### 6. `record_lost_demand` — `POST /api/lost-demand`
+> **Current Kipps Status (verified 23 Dec 2026):** Registered in `Munim`'s Functions list (`id: 3435`, created `2026-12-23T13:14:18Z`, `is_active: true`), **but explicitly disabled in `Munim`'s active AI instructions (`2026-12-23T13:24:30Z`: `"Currently inactive. Never call."`)**. Zero live execution traces exist, demo store `lost_demand` count is `0`, and automatic outbound restock notifications remain disabled.
+
 - **Agent description:** Record a failed sale in the Lost Demand Ledger ONLY after the customer explicitly consents to be notified for that product.
 - **Required header:** `X-MunimAI-Api-Key`
 - **Request schema** (`extra="forbid"` — **no client-supplied price field allowed**):

@@ -1,6 +1,17 @@
-# MunimAI Backend Technical Audit (Kipps WhatsApp Integration)
+# MunimAI Backend Technical Audit (ARCHIVED — Historical Pre-Phase-2a Snapshot)
 
-> Scope: Strictly factual audit of the existing repository (`e:\kipps`). No nonexistent endpoints are invented.
+> **ARCHIVED HISTORICAL AUDIT — OUTDATED.** This file was captured **before** Phase 2a and Phase 2b were implemented (when the backend exposed only `7` routes). Many endpoints and protections described as "missing" below now **exist and are tested**.
+>
+> For the current repository state, see:
+> - [`README.md`](./README.md)
+> - [`docs/api_reference.md`](./docs/api_reference.md) (`17` registered HTTP routes)
+> - [`docs/kipps_agent_functions.md`](./docs/kipps_agent_functions.md)
+> - [`docs/limitations.md`](./docs/limitations.md)
+> - [`docs/security.md`](./docs/security.md)
+
+---
+
+> Original scope: Strictly factual audit of the repository as it existed prior to Phase 2a (`e:\kipps`). No nonexistent endpoints are invented.
 
 ---
 

@@ -36,6 +36,6 @@ Every item below reflects the **actual state of the repository** as verified in 
 - **Historical demo order metadata:** Existing test order `ORD-710AA4CEBB` in `sharma-kirana-demo-001` was placed before the demo-metadata propagation fix and intentionally left untouched (`is_demo: false`, `demo_label: null`).
 - **Gemini free-tier quota:** `app/nlu.py` defaults to `gemini-3.5-flash-lite`; free-tier bursts can return HTTP `429`/`503` (handled cleanly via safe fallback).
 - **No deployment manifests or license file:** The repo does not yet contain a `Dockerfile`, CI workflow, `CONTRIBUTING.md`, or `LICENSE`.
-- **Minor stale checklist notes:** [`docs/demo_rehearsal_checklist.md`](./demo_rehearsal_checklist.md) still references legacy `OWNER_PHONE_NUMBER` (canonical var is `OWNER_PHONE`) and `43` custom indexes (current count is `44` after adding `uq_lost_demand_store_idempotency_key`).
+- **Archived pre-Phase-2a audit:** [`audit1.md`](../audit1.md) is retained strictly as an archived historical snapshot from before Phase 2a/2b endpoints were implemented.
 - **Python version note:** Project targets Python 3.12+; local testing ran on Python 3.15.2 (all `app/*.py` files pass `ast.parse(..., feature_version=(3, 12))`).
 

@@ -19,8 +19,6 @@ All 4 real Kipps.AI dashboard captures were taken read-only from the logged-in d
 | `assets/slides/*.png` | `30` PNGs | `15` rendered 1080p slides + `15` transparent subtitle overlays. |
 | `report.md` | — | This final verification report. |
 
-*(An earlier `MunimAI_Hackathon_Demo_2026_PREVIEW.mp4` remains in the folder from before the real Kipps captures were added; submit **`MunimAI_Hackathon_Demo_2026.mp4`**.)*
-
 ---
 
 ## Verified Media Specifications (`MunimAI_Hackathon_Demo_2026.mp4`)
