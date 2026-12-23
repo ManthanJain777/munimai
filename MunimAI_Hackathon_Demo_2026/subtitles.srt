@@ -1,0 +1,59 @@
+1
+00:00:00,000 --> 00:00:13,060
+Every day, a kirana store handles dozens of WhatsApp enquiries — and items are often out of stock.
+
+2
+00:00:13,660 --> 00:00:27,410
+On a busy counter, missed requests get buried in chats — lost demand is never tracked or recovered.
+
+3
+00:00:28,410 --> 00:00:43,550
+MunimAI is a FastAPI and MongoDB Atlas backend powering structured sales logic behind Kipps.AI.
+
+4
+00:00:44,150 --> 00:00:59,630
+Kipps handles chat; backend code decides prices, stock, quotes, and orders. No LLM DB access.
+
+5
+00:01:00,630 --> 00:01:16,880
+Search supports Hindi/Hinglish/English variants, suggests cheaper alternatives, and masks exact stock counts.
+
+6
+00:01:17,480 --> 00:01:36,370
+Amul butter messages (23 Dec 2026, 13:25 UTC) show delivery_status='read'. Execution trace capture pending.
+
+7
+00:01:37,370 --> 00:01:58,780
+One MongoDB transaction rechecks price, stock, and slot. Shown: historical record ORD-710AA4CEBB (23 Dec 2026).
+
+8
+00:01:59,380 --> 00:02:18,170
+2x Aashirvaad Atta 5 kg @ Rs 260 = Rs 520, Today Evening. Note: placeholder phone — sender identity unverified.
+
+9
+00:02:19,170 --> 00:02:32,590
+Lost Demand Ledger: backend implemented and tested. Kipps function is NOT yet published.
+
+10
+00:02:33,190 --> 00:02:51,240
+Requires consented=true; separate from marketing opt-in; DB-only price; HTTP 409 on cross-customer key reuse.
+
+11
+00:02:51,840 --> 00:03:11,300
+Atomic STOP releases holds. FIFO & 2h expiry tested at service layer; outbound alerts remain disabled.
+
+12
+00:03:12,300 --> 00:03:29,920
+Architecture: Customer -> WhatsApp -> Kipps.AI (& Gemini NLU module) -> FastAPI -> MongoDB Atlas.
+
+13
+00:03:30,520 --> 00:03:51,110
+Saved pytest report (23 Dec 2026): 82 passed, 0 failed, 1 warning (24 in *_live.py; 28 Atlas-backed total).
+
+14
+00:03:51,710 --> 00:04:12,160
+Honest status: later Atta replies hit Meta error 131037 (display name approval). Owner API fails closed (503).
+
+15
+00:04:13,160 --> 00:04:23,790
+MunimAI — reliable WhatsApp order backend and Lost Demand Ledger for kirana stores. Thank you for watching.
